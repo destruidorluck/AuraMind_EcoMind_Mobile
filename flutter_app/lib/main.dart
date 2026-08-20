@@ -8,6 +8,7 @@ import 'app_root.dart';
 import 'core/theme/aura_theme.dart';
 import 'services/aura_auth_service.dart';
 import 'services/aura_notification_service.dart';
+import 'services/aura_music_player_service.dart';
 import 'services/aura_storage_service.dart';
 import 'state/aura_controller.dart';
 import 'state/aura_scope.dart';
@@ -17,11 +18,14 @@ Future<void> main() async {
   await AuraAuthService.initialize();
   await AuraStorageService.initialize();
   await AuraNotificationService.initialize();
-  runApp(const AuraMindApp());
+  final musicPlayer = await AuraMusicPlayerService.initializeBackground();
+  runApp(AuraMindApp(musicPlayer: musicPlayer));
 }
 
 class AuraMindApp extends StatefulWidget {
-  const AuraMindApp({super.key});
+  const AuraMindApp({super.key, required this.musicPlayer});
+
+  final AuraMusicPlayerService musicPlayer;
 
   @override
   State<AuraMindApp> createState() => _AuraMindAppState();
@@ -37,6 +41,7 @@ class _AuraMindAppState extends State<AuraMindApp> {
     super.initState();
     _controller = AuraController(
       initialLanguage: AuraStorageService.getLanguage(),
+      musicPlayer: widget.musicPlayer,
     );
     _bindSupabaseAuth();
     unawaited(_bindDeepLinks());

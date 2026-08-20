@@ -145,7 +145,12 @@ class AuraBleService {
     required String password,
   }) async {
     if (!isReady) return 'not_connected';
-    await sendJson({'cmd': 'wifi_connect', 'ssid': ssid, 'password': password});
+    await sendJson({
+      'type': 'wifi_connect',
+      'cmd': 'wifi_connect',
+      'ssid': ssid,
+      'password': password,
+    });
     return 'sent';
   }
 

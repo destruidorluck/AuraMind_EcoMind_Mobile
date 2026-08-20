@@ -201,8 +201,15 @@ class MusicRepository {
     String videoId = '',
     String title = '',
     String artist = '',
+    List<String> excludeVideoIds = const <String>[],
   }) async {
     try {
+      final normalizedExcludeVideoIds = excludeVideoIds
+          .map((item) => item.trim())
+          .where((item) => item.isNotEmpty)
+          .toSet()
+          .take(50)
+          .toList();
       final response = await _apiClient.post(
         '/api/music/next',
         body: {
@@ -211,6 +218,8 @@ class MusicRepository {
           if (videoId.trim().isNotEmpty) 'video_id': videoId.trim(),
           if (title.trim().isNotEmpty) 'title': title.trim(),
           if (artist.trim().isNotEmpty) 'artist': artist.trim(),
+          if (normalizedExcludeVideoIds.isNotEmpty)
+            'exclude_video_ids': normalizedExcludeVideoIds,
         },
         auth: false,
       );

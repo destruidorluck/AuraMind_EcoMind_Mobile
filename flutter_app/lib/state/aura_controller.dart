@@ -16,13 +16,15 @@ import '../features/communication/communication_repository.dart';
 import '../features/auth/auth_repository.dart';
 import '../features/contacts/contacts_repository.dart';
 import '../features/devices/devices_repository.dart';
+import '../features/devices/models/wifi_network.dart';
+import '../features/devices/services/ecomind_ble_service.dart';
+import '../features/devices/services/wifi_scan_service.dart';
 import '../features/groups/groups_repository.dart';
 import '../features/music/music_repository.dart';
 import '../features/settings/settings_repository.dart';
 import '../features/user/user_repository.dart';
 import '../models/aura_models.dart';
 import '../services/aura_auth_service.dart';
-import '../services/aura_ble_service.dart';
 import '../services/aura_music_player_service.dart';
 import '../services/aura_notification_service.dart';
 import '../services/aura_platform_service.dart';
@@ -44,8 +46,21 @@ enum AuraLightState { idle, listening, processing, responding, success, error }
 class AuraController extends ChangeNotifier {
   static const String _localAuraUserId = 'local-aura-user';
 
-  AuraController({String? initialLanguage, ApiClient? apiClient})
-    : lang = initialLanguage ?? 'pt' {
+  static AuraMedia _emptyMedia() {
+    return AuraMedia(
+      title: 'Nenhuma mídia tocando',
+      artist: 'Conecte Spotify, YouTube Music ou Apple Music',
+      imageUrl: '',
+      isPlaying: false,
+    );
+  }
+
+  AuraController({
+    String? initialLanguage,
+    ApiClient? apiClient,
+    AuraMusicPlayerService? musicPlayer,
+  }) : lang = initialLanguage ?? 'pt',
+       _musicPlayer = musicPlayer ?? AuraMusicPlayerService.local() {
     _apiClient = apiClient;
     _updateGreeting();
     _greetingTimer = Timer.periodic(const Duration(minutes: 1), (_) {
@@ -65,8 +80,19 @@ class AuraController extends ChangeNotifier {
         ..duration = snapshot.duration == Duration.zero
             ? currentMedia.duration
             : snapshot.duration;
+      if (snapshot.error.isNotEmpty) {
+        currentMedia
+          ..isPlaying = false
+          ..audioUrl = ''
+          ..position = Duration.zero;
+        musicErrorMessage = _friendlyMusicPlaybackError(snapshot.error);
+      }
       notifyListeners();
     });
+    _musicPlayer.configureRemoteControls(
+      onNext: playNextMusic,
+      onPrevious: playPreviousMusic,
+    );
   }
 
   final AuthRepository _authRepository = AuthRepository();
@@ -91,8 +117,9 @@ class AuraController extends ChangeNotifier {
   String _activeUserId = '';
   String _audioStatus = 'idle';
   XFile? _capturedAudio;
-  final AuraBleService _bleService = AuraBleService();
-  final AuraMusicPlayerService _musicPlayer = AuraMusicPlayerService();
+  final EcoMindBleService _bleService = EcoMindBleService();
+  final WifiScanService _wifiScanService = const WifiScanService();
+  final AuraMusicPlayerService _musicPlayer;
   String _selectedBleDeviceId = '';
   String _pendingEcoMindWifiSsid = '';
   String esp32BleStatus = 'EcoMind desconectada';
@@ -365,13 +392,11 @@ class AuraController extends ChangeNotifier {
     ),
   ];
 
-  AuraMedia currentMedia = AuraMedia(
-    title: 'Nenhuma mídia tocando',
-    artist: 'Conecte Spotify, YouTube Music ou Apple Music',
-    imageUrl: '',
-    isPlaying: false,
-  );
+  AuraMedia currentMedia = _emptyMedia();
   String musicErrorMessage = '';
+  bool profilePhotoUploading = false;
+  String profilePhotoFeedback = '';
+  bool profilePhotoFeedbackIsError = false;
   final List<AuraMedia> recentlyPlayed = [];
 
   final List<AuraActivity> recentActivities = [];
@@ -644,7 +669,7 @@ class AuraController extends ChangeNotifier {
         profile = null;
       }
     }
-    final profileName = profile?.name.trim() ?? '';
+    final profileName = profile?.fullName.trim() ?? '';
     final resolvedName = profileName.isNotEmpty
         ? profileName
         : (preferredName.trim().isNotEmpty
@@ -1420,6 +1445,14 @@ class AuraController extends ChangeNotifier {
         }),
       );
     }
+    if (device.type == AuraDeviceType.light) {
+      unawaited(
+        _sendLightControlForDeviceAndGroup(
+          device,
+          device.active ? 'turn_on' : 'turn_off',
+        ),
+      );
+    }
     device.refreshStatus();
     _devicesRepository?.pushStatus(_activeUserId, device);
     unawaited(_saveDevicesBestEffort());
@@ -1534,6 +1567,13 @@ class AuraController extends ChangeNotifier {
     int? colorHex,
     bool? supportsColor,
     bool? supportsDimming,
+    String? homeAssistantEntityId,
+    String? lightMode,
+    int? colorTemperatureKelvin,
+    int? colorSaturation,
+    String? effectId,
+    bool? musicSyncEnabled,
+    List<String>? groupedLightIds,
   }) {
     final device = findDevice(id);
     if (device == null) return;
@@ -1541,9 +1581,244 @@ class AuraController extends ChangeNotifier {
     if (colorHex != null) device.colorHex = colorHex;
     if (supportsColor != null) device.supportsColor = supportsColor;
     if (supportsDimming != null) device.supportsDimming = supportsDimming;
+    if (homeAssistantEntityId != null) {
+      device.homeAssistantEntityId = homeAssistantEntityId.trim();
+    }
+    if (lightMode != null) device.lightMode = lightMode;
+    if (colorTemperatureKelvin != null) {
+      device.colorTemperatureKelvin = colorTemperatureKelvin
+          .clamp(2700, 6500)
+          .toInt();
+    }
+    if (colorSaturation != null) {
+      device.colorSaturation = colorSaturation.clamp(0, 100).toInt();
+    }
+    if (effectId != null) device.effectId = effectId;
+    if (musicSyncEnabled != null) device.musicSyncEnabled = musicSyncEnabled;
+    if (groupedLightIds != null) {
+      device.groupedLightIds
+        ..clear()
+        ..addAll(groupedLightIds.where((item) => item != id));
+    }
     device.refreshStatus();
     unawaited(_saveDevicesBestEffort());
     notifyListeners();
+  }
+
+  Future<List<HomeAssistantLightEntity>> discoverHomeAssistantLights() async {
+    final api = _apiClient ??= ApiClient(
+      tokenProvider: () => _authRepository.currentAccessToken(),
+    );
+    final response = await api.get(
+      '/api/smart-home/lights/discover',
+      auth: false,
+    );
+    if (response is! Map) return const <HomeAssistantLightEntity>[];
+    final lights = response['lights'];
+    if (lights is! List) return const <HomeAssistantLightEntity>[];
+    return lights
+        .whereType<Map>()
+        .map((item) => HomeAssistantLightEntity.fromJson(item))
+        .where((item) => item.entityId.trim().isNotEmpty)
+        .toList();
+  }
+
+  Future<HomeAssistantLightEntity> validateHomeAssistantLight(
+    String entityId,
+  ) async {
+    final cleanEntityId = entityId.trim();
+    if (cleanEntityId.isEmpty) {
+      throw AppError('Informe a entidade Home Assistant da lampada.');
+    }
+    final api = _apiClient ??= ApiClient(
+      tokenProvider: () => _authRepository.currentAccessToken(),
+    );
+    final response = await api.post(
+      '/api/smart-home/lights/status',
+      auth: false,
+      body: {'entity_id': cleanEntityId},
+    );
+    if (response is! Map) {
+      throw AppError('Resposta invalida ao validar a lampada.');
+    }
+    final light = response['light'];
+    if (light is Map) return HomeAssistantLightEntity.fromJson(light);
+    return HomeAssistantLightEntity.fromJson(response);
+  }
+
+  Future<String> connectHomeAssistantLight(
+    String deviceId,
+    String entityId,
+  ) async {
+    final device = findDevice(deviceId);
+    if (device == null) return 'Lampada nao encontrada.';
+    try {
+      final light = await validateHomeAssistantLight(entityId);
+      updateLightSettings(deviceId, homeAssistantEntityId: light.entityId);
+      addActivity(
+        text: '${device.name} conectada',
+        device: device.name,
+        origin: 'Dispositivos',
+        details: 'Entidade Home Assistant: ${light.entityId}',
+      );
+      return 'Lampada conectada: ${light.name}.';
+    } catch (error) {
+      final message = error is AppError
+          ? error.message
+          : 'Nao foi possivel validar a lampada no Home Assistant.';
+      addNotification(
+        title: 'Conexao da lampada',
+        body: message,
+        device: device.name,
+        origin: 'Dispositivos',
+      );
+      return message;
+    }
+  }
+
+  Future<String> controlLightDevice(
+    String id, {
+    required String action,
+    int? intensity,
+    int? colorHex,
+    String? lightMode,
+    int? colorTemperatureKelvin,
+    int? colorSaturation,
+    String? effectId,
+    bool? musicSyncEnabled,
+  }) async {
+    final device = findDevice(id);
+    if (device == null) return 'Lampada nao encontrada.';
+    final normalizedAction = action.trim().toLowerCase();
+
+    if (normalizedAction == 'toggle') {
+      device.active = !device.active;
+    } else if (normalizedAction == 'turn_on') {
+      device.active = true;
+    } else if (normalizedAction == 'turn_off') {
+      device.active = false;
+    }
+    if (intensity != null) device.value = intensity.clamp(0, 100).toInt();
+    if (colorHex != null) device.colorHex = colorHex;
+    if (lightMode != null) device.lightMode = lightMode;
+    if (colorTemperatureKelvin != null) {
+      device.colorTemperatureKelvin = colorTemperatureKelvin
+          .clamp(2700, 6500)
+          .toInt();
+    }
+    if (colorSaturation != null) {
+      device.colorSaturation = colorSaturation.clamp(0, 100).toInt();
+    }
+    if (effectId != null) device.effectId = effectId;
+    if (musicSyncEnabled != null) device.musicSyncEnabled = musicSyncEnabled;
+
+    final grouped = device.groupedLightIds
+        .map(findDevice)
+        .whereType<AuraDevice>()
+        .where((item) => item.type == AuraDeviceType.light)
+        .toList();
+    for (final target in grouped) {
+      target.active = device.active;
+      if (intensity != null) target.value = device.value;
+      if (colorHex != null) target.colorHex = device.colorHex;
+      if (lightMode != null) target.lightMode = device.lightMode;
+      if (colorTemperatureKelvin != null) {
+        target.colorTemperatureKelvin = device.colorTemperatureKelvin;
+      }
+      if (colorSaturation != null) {
+        target.colorSaturation = device.colorSaturation;
+      }
+      if (effectId != null) target.effectId = device.effectId;
+      if (musicSyncEnabled != null) {
+        target.musicSyncEnabled = device.musicSyncEnabled;
+      }
+      target.refreshStatus();
+    }
+
+    device.refreshStatus();
+    unawaited(_saveDevicesBestEffort());
+    notifyListeners();
+
+    final result = await _sendLightControlForDeviceAndGroup(
+      device,
+      normalizedAction,
+    );
+    addActivity(
+      text: '${device.name} atualizado',
+      device: device.name,
+      origin: 'Dispositivos',
+      details: result,
+    );
+    return result;
+  }
+
+  Future<String> _sendLightControlForDeviceAndGroup(
+    AuraDevice device,
+    String action,
+  ) async {
+    final targets = [
+      device,
+      ...device.groupedLightIds
+          .map(findDevice)
+          .whereType<AuraDevice>()
+          .where((item) => item.type == AuraDeviceType.light),
+    ];
+    final results = <String>[];
+    for (final target in targets) {
+      results.add(await _sendLightControl(target, action));
+    }
+    return results.any((result) => result.contains('Home Assistant'))
+        ? 'Controle enviado ao Home Assistant.'
+        : results.firstOrNull ?? 'Controle enviado.';
+  }
+
+  Future<String> _sendLightControl(AuraDevice device, String action) async {
+    if (device.homeAssistantEntityId.trim().isEmpty) {
+      return 'Configure a entidade Home Assistant para controlar a lampada real.';
+    }
+    final api = _apiClient ??= ApiClient(
+      tokenProvider: () => _authRepository.currentAccessToken(),
+    );
+    final rgb = _rgbFromColorHex(device.colorHex);
+    try {
+      final response = await api.post(
+        '/api/smart-home/lights/control',
+        body: {
+          'device_id': device.id,
+          'device': device.name,
+          'room': device.room,
+          'entity_id': device.homeAssistantEntityId,
+          'action': action,
+          'brightness_pct': device.value ?? 80,
+          'color_hex': _hexFromColor(device.colorHex),
+          'rgb_color': rgb,
+          'color_temperature_kelvin': device.colorTemperatureKelvin,
+          'effect': device.effectId,
+          'mode': device.lightMode,
+        },
+      );
+      final mode = response is Map ? response['mode']?.toString() ?? '' : '';
+      return mode == 'simulated'
+          ? 'Backend em modo simulado: a lampada real nao foi acionada.'
+          : 'Controle enviado ao Home Assistant.';
+    } catch (error) {
+      addNotification(
+        title: 'Controle da lampada',
+        body: error is AppError ? error.message : 'Falha ao controlar lampada.',
+        device: device.name,
+        origin: 'Dispositivos',
+      );
+      return error is AppError ? error.message : 'Falha ao controlar lampada.';
+    }
+  }
+
+  static List<int> _rgbFromColorHex(int colorHex) {
+    return [(colorHex >> 16) & 0xFF, (colorHex >> 8) & 0xFF, colorHex & 0xFF];
+  }
+
+  static String _hexFromColor(int colorHex) {
+    final value = colorHex & 0xFFFFFF;
+    return '#${value.toRadixString(16).padLeft(6, '0').toUpperCase()}';
   }
 
   void updateTvSettings(
@@ -1771,8 +2046,8 @@ class AuraController extends ChangeNotifier {
           groupId: group.id,
           file: image,
         );
-        group.imageAsset = upload?.url ?? image.path;
-        group.imagePath = upload?.path;
+        group.imageAsset = upload.url;
+        group.imagePath = upload.path;
       }
     }
     await _groupsRepository?.updateGroup(userId: _storageUserId, group: group);
@@ -2048,10 +2323,8 @@ class AuraController extends ChangeNotifier {
         groupId: groupId,
         file: XFile(groupImageUrl),
       );
-      if (upload != null) {
-        groupImageUrl = upload.url;
-        groupImagePath = upload.path;
-      }
+      groupImageUrl = upload.url;
+      groupImagePath = upload.path;
     }
 
     final group = await _groupsRepository?.createGroup(
@@ -2559,25 +2832,63 @@ class AuraController extends ChangeNotifier {
           if (ssid.isEmpty) continue;
           final key = ssid.toLowerCase();
           final rssi = data['rssi'];
+          final frequency =
+              data['frequency_mhz'] ??
+              data['frequencyMhz'] ??
+              data['frequency'];
+          final bssid = (data['bssid'] ?? '').toString().trim();
           final wasConnected = wifiNetworks.any(
             (network) =>
                 network.name.trim().toLowerCase() == key && network.connected,
           );
-          mapped[key] = AuraNetworkItem(
-            id: 'ecomind-wifi-${_stableNetworkId(ssid)}',
-            name: ssid,
-            type: 'Wi-Fi',
-            signal: rssi == null ? 'EcoMind' : '$rssi dBm',
-            available: true,
+          mapped[key] = WifiNetwork(
+            ssid: ssid,
+            bssid: bssid.isEmpty ? null : bssid,
+            frequencyMhz: frequency is num ? frequency.round() : null,
+            rssi: rssi is num ? rssi.round() : null,
             connected: wasConnected,
-          );
+          ).toAuraNetworkItem();
         }
         if (mapped.isNotEmpty) {
           wifiNetworks
             ..clear()
-            ..addAll(mapped.values);
+            ..addAll(
+              _wifiScanService.toAuraItems(
+                mapped.values.map(WifiNetwork.fromAuraNetworkItem),
+              ),
+            );
           esp32BleStatus = 'Encontrou ${mapped.length} rede(s) pela EcoMind';
         }
+        return;
+      }
+
+      if (type == 'wifi_connecting') {
+        final ssid = (payload['ssid'] ?? _pendingEcoMindWifiSsid)
+            .toString()
+            .trim();
+        esp32BleStatus = ssid.isEmpty
+            ? 'EcoMind conectando ao Wi-Fi...'
+            : 'EcoMind conectando em $ssid...';
+        return;
+      }
+
+      if (type == 'wifi_failed') {
+        final error = (payload['error'] ?? payload['message'] ?? '')
+            .toString()
+            .trim();
+        esp32BleStatus = error.isEmpty
+            ? 'Falha no Wi-Fi da EcoMind'
+            : 'Falha no Wi-Fi da EcoMind: $error';
+        return;
+      }
+
+      if (type == 'ip_address') {
+        final ip = (payload['ip'] ?? payload['address'] ?? '')
+            .toString()
+            .trim();
+        esp32BleStatus = ip.isEmpty
+            ? 'EcoMind recebeu IP da rede'
+            : 'EcoMind conectada ao Wi-Fi ($ip)';
         return;
       }
 
@@ -2734,7 +3045,7 @@ class AuraController extends ChangeNotifier {
     esp32BleStatus = 'Procurando sua EcoMind...';
     _appendEsp32Log('Procurando sua EcoMind por BLE');
     try {
-      final found = await _bleService.scanEsp32Devices();
+      final found = await _bleService.scanEcoMind();
       if (found.isEmpty) {
         esp32BleStatus = 'Nenhuma EcoMind encontrada';
         _appendEsp32Log('Nenhuma EcoMind encontrada no scan BLE');
@@ -2799,8 +3110,13 @@ class AuraController extends ChangeNotifier {
     }
     if (ssid.trim().isEmpty) return 'Informe o nome da rede Wi-Fi.';
     if (password.trim().isEmpty) return 'Informe a senha da rede.';
+    final requestedNetwork = WifiNetwork(ssid: ssid.trim());
+    if (!requestedNetwork.canProvision) {
+      return 'Esta rede parece ser 5 GHz e pode nao funcionar com a EcoMind/ESP32.';
+    }
     _pendingEcoMindWifiSsid = ssid.trim();
     final status = await sendEsp32Command({
+      'type': 'wifi_connect',
       'cmd': 'wifi_connect',
       'ssid': ssid.trim(),
       'password': password,
@@ -2825,7 +3141,10 @@ class AuraController extends ChangeNotifier {
   }
 
   Future<String> scanEcoMindWifiNetworks() async {
-    final status = await sendEsp32Command({'cmd': 'wifi_scan'});
+    final status = await sendEsp32Command({
+      'type': 'wifi_scan',
+      'cmd': 'wifi_scan',
+    });
     return status == 'sent' ? 'Solicitei o scan Wi-Fi para a EcoMind.' : status;
   }
 
@@ -2836,7 +3155,11 @@ class AuraController extends ChangeNotifier {
     esp32BleBusy = true;
     try {
       final cmd = command['cmd']?.toString();
-      if (cmd == 'wifi_scan' || cmd == 'wifi_connect') {
+      final type = command['type']?.toString();
+      if (cmd == 'wifi_scan' ||
+          cmd == 'wifi_connect' ||
+          type == 'wifi_scan' ||
+          type == 'wifi_connect') {
         await _syncEcoMindState('wifi');
       } else if (cmd == 'backend_health') {
         await _syncEcoMindState('backend');
@@ -2868,17 +3191,17 @@ class AuraController extends ChangeNotifier {
   Future<void> refreshNearbyNetworks(String type) async {
     final stamp = DateTime.now().second;
     if (type == 'Wi-Fi') {
-      final results = await AuraPlatformService.scanWifiNetworks();
+      final results = await _wifiScanService.scanPhoneNetworks();
       if (results.isNotEmpty) {
         wifiNetworks
           ..clear()
-          ..addAll(results);
+          ..addAll(_wifiScanService.toAuraItems(results));
         notifyListeners();
         return;
       }
     } else if (type == 'Bluetooth') {
       final results = await AuraPlatformService.scanBluetoothDevices();
-      final esp32 = await _bleService.scanEsp32Devices();
+      final esp32 = await _bleService.scanEcoMind();
       final merged = <String, AuraNetworkItem>{};
       for (final item in [...results, ...esp32]) {
         merged[item.id] = item;
@@ -2917,6 +3240,12 @@ class AuraController extends ChangeNotifier {
             available: true,
           ),
         ]);
+      final sortedFallback = _wifiScanService.toAuraItems(
+        wifiNetworks.map(WifiNetwork.fromAuraNetworkItem),
+      );
+      wifiNetworks
+        ..clear()
+        ..addAll(sortedFallback);
     } else if (type == 'Bluetooth') {
       bluetoothDevices
         ..clear()
@@ -3091,7 +3420,7 @@ class AuraController extends ChangeNotifier {
       unawaited(
         _userRepository.saveProfile(
           userId: id,
-          name: account.name,
+          fullName: account.name,
           email: account.email,
           avatarUrl: account.imageAsset,
           avatarPath: account.imagePath,
@@ -3103,42 +3432,89 @@ class AuraController extends ChangeNotifier {
   }
 
   Future<void> updateAccountPhoto(String id) async {
+    if (profilePhotoUploading) return;
     final account = accounts.where((item) => item.id == id).firstOrNull;
     if (account == null) return;
     final image = await AuraPlatformService.pickProfileImage();
     if (image == null) return;
-    final uploaded = id == _activeUserId
-        ? await _userRepository.uploadProfilePhoto(userId: id, file: image)
-        : await _userRepository.uploadManagedPhoto(
-            ownerId: _activeUserId,
-            targetId: id,
-            file: image,
-          );
-    account.imageAsset = uploaded?.url ?? image.path;
-    if (uploaded?.path.trim().isNotEmpty == true) {
-      account.imagePath = uploaded!.path;
-    }
-    if (id == _activeUserId) {
-      final uploadedToCloud = uploaded?.path.trim().isNotEmpty == true;
-      final saved = uploadedToCloud
-          ? await _userRepository.saveProfile(
-              userId: id,
-              name: account.name,
-              email: account.email,
-              avatarUrl: account.imageAsset,
-              avatarPath: account.imagePath,
-            )
-          : _authRepository.currentUser == null;
-      if (!saved) {
-        addNotification(
-          title: 'Foto salva neste aparelho',
-          body:
-              'A sincronizacao da foto com a conta ficou pendente. Tente novamente com internet.',
-          origin: 'Perfil',
-        );
+    profilePhotoUploading = true;
+    profilePhotoFeedback = 'Enviando foto...';
+    profilePhotoFeedbackIsError = false;
+    notifyListeners();
+
+    final oldPath = account.imagePath?.trim() ?? '';
+    final oldImage = account.imageAsset;
+    UploadedPhoto? uploaded;
+    try {
+      if (_authRepository.currentUser == null && id == _activeUserId) {
+        account
+          ..imageAsset = image.path
+          ..imagePath = null;
+        await _persistUserState();
+        profilePhotoFeedback = 'Foto salva neste aparelho.';
+        return;
       }
+
+      uploaded = id == _activeUserId
+          ? await _userRepository.uploadProfilePhoto(userId: id, file: image)
+          : await _userRepository.uploadManagedPhoto(
+              ownerId: _activeUserId,
+              targetId: id,
+              file: image,
+            );
+
+      if (id == _activeUserId) {
+        final saved = await _userRepository.saveProfile(
+          userId: id,
+          fullName: account.name,
+          email: account.email,
+          avatarUrl: uploaded.url,
+          avatarPath: uploaded.path,
+        );
+        if (!saved.success) {
+          try {
+            await _userRepository.deletePhoto(
+              bucket: uploaded.bucket,
+              path: uploaded.path,
+            );
+          } catch (_) {}
+          throw StateError(saved.error);
+        }
+      }
+
+      account
+        ..imageAsset = uploaded.url
+        ..imagePath = uploaded.path;
+      await _persistUserState();
+      profilePhotoFeedback = 'Foto atualizada com sucesso.';
+
+      if (oldPath.isNotEmpty && oldPath != uploaded.path) {
+        try {
+          await _userRepository.deletePhoto(
+            bucket: oldPath.startsWith('users/')
+                ? UserRepository.publicAvatarsBucket
+                : UserRepository.privatePhotosBucket,
+            path: oldPath,
+          );
+        } catch (_) {
+          // A foto nova já foi confirmada; a limpeza antiga é best effort.
+        }
+      }
+    } catch (error) {
+      account
+        ..imageAsset = oldImage
+        ..imagePath = oldPath.isEmpty ? null : oldPath;
+      profilePhotoFeedback = error.toString().replaceFirst('Bad state: ', '');
+      profilePhotoFeedbackIsError = true;
+    } finally {
+      profilePhotoUploading = false;
+      notifyListeners();
     }
-    await _persistUserState();
+  }
+
+  void clearProfilePhotoFeedback() {
+    profilePhotoFeedback = '';
+    profilePhotoFeedbackIsError = false;
     notifyListeners();
   }
 
@@ -3152,7 +3528,7 @@ class AuraController extends ChangeNotifier {
       targetId: id,
       file: image,
     );
-    contact.imageAsset = upload?.url ?? image.path;
+    contact.imageAsset = upload.url;
     unawaited(
       _contactsRepository?.save(_activeUserId, contacts) ??
           Future<void>.value(),
@@ -3471,7 +3847,6 @@ class AuraController extends ChangeNotifier {
     }
 
     currentMedia = _mediaFromPlaybackData(data);
-    _rememberRecentMedia(currentMedia);
     musicErrorMessage = '';
     unawaited(_startCurrentMediaPlayback());
   }
@@ -3510,23 +3885,11 @@ class AuraController extends ChangeNotifier {
   }
 
   Future<void> _startCurrentMediaPlayback() async {
-    if (currentMedia.videoId.trim().isNotEmpty) {
-      await _musicPlayer.stop();
-      currentMedia.isPlaying = true;
-      musicErrorMessage = '';
-      _rememberRecentMedia(currentMedia);
-      notifyListeners();
-      return;
-    }
     if (currentMedia.audioUrl.trim().isEmpty) {
       currentMedia.isPlaying = false;
       if (currentMedia.hasPlayableVideo) {
-        musicErrorMessage = '';
-        addNotification(
-          title: 'Música disponível no YouTube',
-          body:
-              'Abra no YouTube ou ajuste o backend para retornar audio_url para tocar dentro do app.',
-          origin: 'Mídia',
+        _setMusicError(
+          'O servidor não retornou áudio. Use "Abrir no YouTube" como alternativa.',
         );
       } else {
         _setMusicError('O backend nao retornou uma midia tocavel.');
@@ -3542,9 +3905,32 @@ class AuraController extends ChangeNotifier {
       _rememberRecentMedia(currentMedia);
       notifyListeners();
     } catch (error) {
-      currentMedia.isPlaying = false;
-      _setMusicError('Nao consegui tocar o audio no player nativo: $error');
+      try {
+        await _musicPlayer.stop();
+      } catch (_) {
+        // Best effort cleanup; the visible fallback below is what matters.
+      }
+      currentMedia
+        ..isPlaying = false
+        ..audioUrl = ''
+        ..position = Duration.zero;
+      _setMusicError(_friendlyMusicPlaybackError(error));
     }
+  }
+
+  String _friendlyMusicPlaybackError(Object error) {
+    final raw = error.toString().trim();
+    final normalized = raw.toLowerCase();
+    if (normalized.contains('source') ||
+        normalized.contains('audio_url') ||
+        normalized.contains('seturl')) {
+      return currentMedia.hasPlayableVideo
+          ? 'Nao consegui abrir a fonte de audio. Use "Abrir no YouTube" ou tente outra musica.'
+          : 'Nao consegui abrir a fonte de audio dessa musica.';
+    }
+    return raw.isEmpty
+        ? 'Nao consegui tocar essa musica agora.'
+        : 'Nao consegui tocar essa musica agora: $raw';
   }
 
   void markMusicPlaybackError(String message) {
@@ -3715,10 +4101,26 @@ class AuraController extends ChangeNotifier {
   }
 
   Future<void> stopMusicPlayback() async {
-    await _musicRepository?.stop(_storageUserId);
-    await _musicPlayer.stop();
-    currentMedia.isPlaying = false;
-    currentMedia.position = Duration.zero;
+    try {
+      await _musicRepository?.stop(_storageUserId);
+    } catch (error) {
+      addActivity(
+        text: 'Falha ao parar musica no backend',
+        origin: 'Musica',
+        details: error.toString(),
+      );
+    }
+    try {
+      await _musicPlayer.stop();
+    } catch (error) {
+      addActivity(
+        text: 'Falha ao limpar player local',
+        origin: 'Musica',
+        details: error.toString(),
+      );
+    }
+    currentMedia = _emptyMedia();
+    musicErrorMessage = '';
     notifyListeners();
   }
 
@@ -3729,12 +4131,6 @@ class AuraController extends ChangeNotifier {
   }
 
   Future<void> resumeMusicPlayback() async {
-    if (currentMedia.videoId.trim().isNotEmpty) {
-      currentMedia.isPlaying = true;
-      musicErrorMessage = '';
-      notifyListeners();
-      return;
-    }
     if (currentMedia.audioUrl.trim().isEmpty) {
       await _startCurrentMediaPlayback();
       return;
@@ -3745,7 +4141,7 @@ class AuraController extends ChangeNotifier {
   }
 
   Future<void> seekMusic(Duration position) async {
-    if (currentMedia.videoId.trim().isEmpty) {
+    if (currentMedia.audioUrl.trim().isNotEmpty) {
       await _musicPlayer.seek(position);
     }
     currentMedia.position = position;
@@ -3764,7 +4160,11 @@ class AuraController extends ChangeNotifier {
       currentMedia.duration = duration;
     }
     if (error != null && error.trim().isNotEmpty) {
-      _setMusicError(error);
+      currentMedia
+        ..isPlaying = false
+        ..audioUrl = ''
+        ..position = Duration.zero;
+      _setMusicError(_friendlyMusicPlaybackError(error));
       return;
     }
     notifyListeners();
@@ -3786,7 +4186,6 @@ class AuraController extends ChangeNotifier {
       position: Duration.zero,
     );
     route = AuraRoute.play;
-    _rememberRecentMedia(currentMedia);
     await _startCurrentMediaPlayback();
   }
 
@@ -3796,6 +4195,7 @@ class AuraController extends ChangeNotifier {
       videoId: currentMedia.videoId,
       title: currentMedia.title,
       artist: currentMedia.artist,
+      excludeVideoIds: _recentMusicVideoIds(includeCurrent: true),
     );
     final data = result?.data;
     if (data == null) {
@@ -3803,8 +4203,17 @@ class AuraController extends ChangeNotifier {
       return;
     }
     currentMedia = _mediaFromPlaybackData(data);
-    _rememberRecentMedia(currentMedia);
     await _startCurrentMediaPlayback();
+  }
+
+  List<String> _recentMusicVideoIds({bool includeCurrent = false}) {
+    final ids = <String>{
+      if (includeCurrent && currentMedia.videoId.trim().isNotEmpty)
+        currentMedia.videoId.trim(),
+      for (final media in recentlyPlayed)
+        if (media.videoId.trim().isNotEmpty) media.videoId.trim(),
+    };
+    return ids.take(50).toList();
   }
 
   Future<void> playPreviousMusic() async {

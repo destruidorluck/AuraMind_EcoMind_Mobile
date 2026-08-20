@@ -69,12 +69,31 @@ class AuraNativeCallLog {
   final int durationSeconds;
 }
 
+class AuraWifiInfo {
+  const AuraWifiInfo({
+    required this.ssid,
+    this.bssid = '',
+    this.frequencyMhz = 0,
+    this.is24Ghz = false,
+  });
+
+  final String ssid;
+  final String bssid;
+  final int frequencyMhz;
+  final bool is24Ghz;
+
+  bool get hasKnownSsid => ssid.trim().isNotEmpty;
+}
+
 class AuraPlatformService {
   static AudioPlayer? _tonePlayer;
   static AudioPlayer? _voicePlayer;
   static Timer? _toneStopTimer;
   static const MethodChannel _nativeChannel = MethodChannel(
     'auramind/native_telephony',
+  );
+  static const MethodChannel _deviceChannel = MethodChannel(
+    'auramind/native_device',
   );
 
   static AudioPlayer get _activeTonePlayer => _tonePlayer ??= AudioPlayer();
@@ -672,9 +691,39 @@ class AuraPlatformService {
             type: 'Wi-Fi',
             signal: '${item.level} dBm',
             available: true,
+            bssid: item.bssid.isEmpty ? null : item.bssid,
+            frequencyMhz: item.frequency <= 0 ? null : item.frequency,
+            rssi: item.level,
+            isSecure: item.capabilities.trim().isNotEmpty,
           ),
         )
         .toList();
+  }
+
+  static Future<AuraWifiInfo?> readCurrentWifiNetwork() async {
+    if (kIsWeb || defaultTargetPlatform != TargetPlatform.android) {
+      return null;
+    }
+
+    try {
+      await Permission.locationWhenInUse.request();
+      await Permission.nearbyWifiDevices.request();
+      final result = await _deviceChannel.invokeMapMethod<String, dynamic>(
+        'getCurrentWifiNetwork',
+      );
+      if (result == null) return null;
+      final ssid = (result['ssid'] ?? '').toString().trim();
+      if (ssid.isEmpty) return null;
+      final frequency = result['frequencyMhz'];
+      return AuraWifiInfo(
+        ssid: ssid,
+        bssid: (result['bssid'] ?? '').toString(),
+        frequencyMhz: frequency is num ? frequency.round() : 0,
+        is24Ghz: result['is24Ghz'] == true,
+      );
+    } catch (_) {
+      return null;
+    }
   }
 
   static Future<List<AuraNetworkItem>> scanBluetoothDevices() async {

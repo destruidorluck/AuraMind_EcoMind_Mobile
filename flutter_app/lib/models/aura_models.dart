@@ -29,6 +29,66 @@ extension AuraConnectionTypeLabel on AuraConnectionType {
 
 enum AuraRoutineKind { turnOffAt, turnOnAt, custom }
 
+class HomeAssistantLightEntity {
+  const HomeAssistantLightEntity({
+    required this.entityId,
+    required this.name,
+    required this.state,
+    this.area = '',
+    this.brightnessPercent,
+    this.supportedColorModes = const <String>[],
+    this.attributes = const <String, dynamic>{},
+  });
+
+  final String entityId;
+  final String name;
+  final String state;
+  final String area;
+  final int? brightnessPercent;
+  final List<String> supportedColorModes;
+  final Map<String, dynamic> attributes;
+
+  bool get isOn => state.trim().toLowerCase() == 'on';
+
+  factory HomeAssistantLightEntity.fromJson(Map<dynamic, dynamic> json) {
+    final attributes = (json['attributes'] is Map)
+        ? (json['attributes'] as Map).cast<String, dynamic>()
+        : <String, dynamic>{};
+    final rawModes = json['supported_color_modes'] ??
+        attributes['supported_color_modes'] ??
+        const <dynamic>[];
+    return HomeAssistantLightEntity(
+      entityId: (json['entity_id'] ?? json['entityId'] ?? '').toString(),
+      name: (json['name'] ??
+              json['friendly_name'] ??
+              attributes['friendly_name'] ??
+              json['entity_id'] ??
+              'Lampada')
+          .toString(),
+      state: (json['state'] ?? 'unknown').toString(),
+      area: (json['area'] ?? attributes['area'] ?? '').toString(),
+      brightnessPercent: _brightnessPercent(json, attributes),
+      supportedColorModes: rawModes is Iterable
+          ? rawModes.map((item) => item.toString()).toList()
+          : const <String>[],
+      attributes: attributes,
+    );
+  }
+
+  static int? _brightnessPercent(
+    Map<dynamic, dynamic> json,
+    Map<String, dynamic> attributes,
+  ) {
+    final direct = json['brightness_pct'];
+    if (direct is num) return direct.round().clamp(0, 100).toInt();
+    final brightness = json['brightness'] ?? attributes['brightness'];
+    if (brightness is num) {
+      return ((brightness / 255) * 100).round().clamp(0, 100).toInt();
+    }
+    return null;
+  }
+}
+
 class AuraRoutine {
   AuraRoutine({
     required this.id,
@@ -62,6 +122,13 @@ class AuraDevice {
     this.manufacturer = '',
     this.model = '',
     this.groupId = '',
+    this.homeAssistantEntityId = '',
+    this.lightMode = 'white',
+    this.colorTemperatureKelvin = 4000,
+    this.colorSaturation = 100,
+    this.effectId = 'night',
+    this.musicSyncEnabled = false,
+    List<String>? groupedLightIds,
     this.tvVolume = 50,
     this.tvChannel = 5,
     this.tvBrightness = 80,
@@ -75,8 +142,9 @@ class AuraDevice {
     this.sleepMode = false,
     this.adaptiveBrightness = true,
     List<AuraRoutine>? routines,
-  })  : connections = connections ?? {connection},
-        routines = routines ?? [];
+  }) : connections = connections ?? {connection},
+       groupedLightIds = groupedLightIds ?? [],
+       routines = routines ?? [];
 
   final String id;
   String name;
@@ -92,6 +160,13 @@ class AuraDevice {
   String manufacturer;
   String model;
   String groupId;
+  String homeAssistantEntityId;
+  String lightMode;
+  int colorTemperatureKelvin;
+  int colorSaturation;
+  String effectId;
+  bool musicSyncEnabled;
+  final List<String> groupedLightIds;
   int tvVolume;
   int tvChannel;
   int tvBrightness;
@@ -141,7 +216,9 @@ class AuraDevice {
   }
 
   String get connectionLabel {
-    final values = connections.isEmpty ? {AuraConnectionType.wifi} : connections;
+    final values = connections.isEmpty
+        ? {AuraConnectionType.wifi}
+        : connections;
     return values.map((connection) => connection.label).join(' + ');
   }
 
@@ -159,9 +236,8 @@ class AuraDevice {
     }
 
     status = switch (type) {
-      AuraDeviceType.light => supportsDimming
-          ? 'Ligado • ${value ?? 100}%'
-          : 'Ligado • branco fixo',
+      AuraDeviceType.light =>
+        supportsDimming ? 'Ligado • ${value ?? 100}%' : 'Ligado • branco fixo',
       AuraDeviceType.ac => '${value ?? 23}°C • $acMode',
       AuraDeviceType.speaker => 'Pausado',
       AuraDeviceType.tv => 'Canal $tvChannel • Volume $tvVolume%',
@@ -225,7 +301,8 @@ class AuraMedia {
   Duration position;
 
   bool get hasPlayableAudio => audioUrl.trim().isNotEmpty;
-  bool get hasPlayableVideo => videoId.trim().isNotEmpty || youtubeUrl.trim().isNotEmpty;
+  bool get hasPlayableVideo =>
+      videoId.trim().isNotEmpty || youtubeUrl.trim().isNotEmpty;
   bool get hasAnyMedia => hasPlayableAudio || hasPlayableVideo;
 }
 
@@ -300,7 +377,15 @@ class AuraAlarm {
   bool shouldTrigger(DateTime now) {
     final snooze = snoozedUntil;
     if (snooze != null &&
-        !now.isBefore(DateTime(snooze.year, snooze.month, snooze.day, snooze.hour, snooze.minute))) {
+        !now.isBefore(
+          DateTime(
+            snooze.year,
+            snooze.month,
+            snooze.day,
+            snooze.hour,
+            snooze.minute,
+          ),
+        )) {
       return !_triggeredThisMinute(now);
     }
 
@@ -627,6 +712,10 @@ class AuraNetworkItem {
     required this.available,
     this.signal = '',
     this.connected = false,
+    this.bssid,
+    this.frequencyMhz,
+    this.rssi,
+    this.isSecure = true,
   });
 
   final String id;
@@ -635,6 +724,10 @@ class AuraNetworkItem {
   String signal;
   bool available;
   bool connected;
+  String? bssid;
+  int? frequencyMhz;
+  int? rssi;
+  bool isSecure;
 }
 
 class AuraNotificationTone {

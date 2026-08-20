@@ -44,11 +44,11 @@ class AppShellScreen extends StatelessWidget {
           child: isMobile
               ? _MobileLayout(controller: controller)
               : isTablet
-                  ? _TabletLayout(
-                      controller: controller,
-                      isPortrait: isPortraitTablet,
-                    )
-                  : _DesktopLayout(controller: controller),
+              ? _TabletLayout(
+                  controller: controller,
+                  isPortrait: isPortraitTablet,
+                )
+              : _DesktopLayout(controller: controller),
         ),
       ),
     );
@@ -59,9 +59,7 @@ class AppShellScreen extends StatelessWidget {
 /// MOBILE
 ///
 class _MobileLayout extends StatelessWidget {
-  const _MobileLayout({
-    required this.controller,
-  });
+  const _MobileLayout({required this.controller});
 
   final AuraController controller;
 
@@ -75,26 +73,21 @@ class _MobileLayout extends StatelessWidget {
           children: [
             Column(
               children: [
-                _ShellHeader(
-                  route: controller.route,
-                ),
+                _ShellHeader(route: controller.route),
 
                 Expanded(
                   child: AnimatedSwitcher(
-                    duration:
-                        const Duration(milliseconds: 220),
+                    duration: const Duration(milliseconds: 220),
 
                     switchInCurve: Curves.easeOut,
                     switchOutCurve: Curves.easeIn,
 
                     child: Padding(
-                      key: ValueKey(controller.route),
+                      key: ValueKey(_routeElementKey(controller)),
 
                       padding: EdgeInsets.only(bottom: bottomPadding),
 
-                      child: AuraRouteView(
-                        route: controller.route,
-                      ),
+                      child: AuraRouteView(route: controller.route),
                     ),
                   ),
                 ),
@@ -107,27 +100,21 @@ class _MobileLayout extends StatelessWidget {
                 child: _RingingOverlay(
                   title:
                       controller.ringingAlarm?.time ??
-                          controller
-                              .ringingTimer?.duration ??
-                          '00:00',
+                      controller.ringingTimer?.duration ??
+                      '00:00',
 
                   subtitle:
                       controller.ringingAlarm?.label ??
-                          controller
-                              .ringingTimer?.label ??
-                          'Alerta',
+                      controller.ringingTimer?.label ??
+                      'Alerta',
 
-                  icon:
-                      controller.ringingAlarm != null
-                          ? Icons.alarm_rounded
-                          : Icons.timer_rounded,
+                  icon: controller.ringingAlarm != null
+                      ? Icons.alarm_rounded
+                      : Icons.timer_rounded,
 
-                  onStop:
-                      controller.ringingAlarm != null
-                          ? controller
-                              .stopRingingAlarm
-                          : controller
-                              .stopRingingTimer,
+                  onStop: controller.ringingAlarm != null
+                      ? controller.stopRingingAlarm
+                      : controller.stopRingingTimer,
                   onSnooze: controller.ringingAlarm != null
                       ? controller.snoozeRingingAlarm
                       : null,
@@ -139,31 +126,17 @@ class _MobileLayout extends StatelessWidget {
                 right: 16,
                 bottom: 92,
 
-                child: _FloatingMicButton(
-                  listening:
-                      controller.isListening,
-                ),
+                child: _FloatingMicButton(listening: controller.isListening),
               ),
 
-            const Positioned(
-              left: 0,
-              right: 0,
-              bottom: 0,
-
-              child: _BottomNav(),
-            ),
+            const Positioned(left: 0, right: 0, bottom: 0, child: _BottomNav()),
 
             if (controller.appBrightness < 0.99)
               Positioned.fill(
                 child: IgnorePointer(
                   child: ColoredBox(
-                    color:
-                        AuraColors.black.withValues(
-                      alpha:
-                          (1 -
-                                  controller
-                                      .appBrightness) *
-                              0.45,
+                    color: AuraColors.black.withValues(
+                      alpha: (1 - controller.appBrightness) * 0.45,
                     ),
                   ),
                 ),
@@ -186,14 +159,23 @@ class _MobileLayout extends StatelessWidget {
   }
 }
 
+String _routeElementKey(AuraController controller) {
+  return [
+    controller.route.name,
+    controller.selectedDeviceId,
+    controller.selectedContactId,
+    controller.selectedGroupId,
+    controller.selectedAccountId,
+    controller.selectedListId,
+    controller.selectedNoteId,
+  ].join(':');
+}
+
 ///
 /// TABLET
 ///
 class _TabletLayout extends StatelessWidget {
-  const _TabletLayout({
-    required this.controller,
-    required this.isPortrait,
-  });
+  const _TabletLayout({required this.controller, required this.isPortrait});
 
   final AuraController controller;
   final bool isPortrait;
@@ -215,7 +197,9 @@ class _TabletLayout extends StatelessWidget {
                       : AuraColors.white.withValues(alpha: 0.96),
                   border: Border(
                     right: BorderSide(
-                      color: isDark ? AuraColors.zinc800 : const Color(0xFFDCE6F2),
+                      color: isDark
+                          ? AuraColors.zinc800
+                          : const Color(0xFFDCE6F2),
                     ),
                   ),
                 ),
@@ -226,9 +210,7 @@ class _TabletLayout extends StatelessWidget {
 
                     const Expanded(child: _SidebarNav()),
 
-                    _SidebarProfileButton(
-                      controller: controller,
-                    ),
+                    _SidebarProfileButton(controller: controller),
 
                     const SizedBox(height: 16),
                   ],
@@ -238,38 +220,22 @@ class _TabletLayout extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _ShellHeader(
-                      route: controller.route,
-                    ),
+                    _ShellHeader(route: controller.route),
 
                     Expanded(
                       child: AnimatedSwitcher(
-                        duration:
-                            const Duration(
-                          milliseconds: 220,
-                        ),
+                        duration: const Duration(milliseconds: 220),
 
-                        switchInCurve:
-                            Curves.easeOut,
+                        switchInCurve: Curves.easeOut,
 
-                        switchOutCurve:
-                            Curves.easeIn,
+                        switchOutCurve: Curves.easeIn,
 
                         child: Padding(
-                          key: ValueKey(
-                            controller.route,
-                          ),
+                          key: ValueKey(_routeElementKey(controller)),
 
-                          padding:
-                              const EdgeInsets.only(
-                            right: 16,
-                            bottom: 16,
-                          ),
+                          padding: const EdgeInsets.only(right: 16, bottom: 16),
 
-                          child: AuraRouteView(
-                            route:
-                                controller.route,
-                          ),
+                          child: AuraRouteView(route: controller.route),
                         ),
                       ),
                     ),
@@ -285,32 +251,21 @@ class _TabletLayout extends StatelessWidget {
               child: _RingingOverlay(
                 title:
                     controller.ringingAlarm?.time ??
-                        controller
-                            .ringingTimer
-                            ?.duration ??
-                        '00:00',
+                    controller.ringingTimer?.duration ??
+                    '00:00',
 
                 subtitle:
-                    controller.ringingAlarm
-                            ?.label ??
-                        controller
-                            .ringingTimer
-                            ?.label ??
-                        'Alerta',
+                    controller.ringingAlarm?.label ??
+                    controller.ringingTimer?.label ??
+                    'Alerta',
 
-                icon:
-                    controller.ringingAlarm !=
-                            null
-                        ? Icons.alarm_rounded
-                        : Icons.timer_rounded,
+                icon: controller.ringingAlarm != null
+                    ? Icons.alarm_rounded
+                    : Icons.timer_rounded,
 
-                onStop:
-                    controller.ringingAlarm !=
-                            null
-                        ? controller
-                            .stopRingingAlarm
-                        : controller
-                            .stopRingingTimer,
+                onStop: controller.ringingAlarm != null
+                    ? controller.stopRingingAlarm
+                    : controller.stopRingingTimer,
                 onSnooze: controller.ringingAlarm != null
                     ? controller.snoozeRingingAlarm
                     : null,
@@ -321,14 +276,8 @@ class _TabletLayout extends StatelessWidget {
             Positioned.fill(
               child: IgnorePointer(
                 child: ColoredBox(
-                  color:
-                      AuraColors.black
-                          .withValues(
-                    alpha:
-                        (1 -
-                                controller
-                                    .appBrightness) *
-                            0.45,
+                  color: AuraColors.black.withValues(
+                    alpha: (1 - controller.appBrightness) * 0.45,
                   ),
                 ),
               ),
@@ -343,9 +292,7 @@ class _TabletLayout extends StatelessWidget {
 /// DESKTOP
 ///
 class _DesktopLayout extends StatelessWidget {
-  const _DesktopLayout({
-    required this.controller,
-  });
+  const _DesktopLayout({required this.controller});
 
   final AuraController controller;
 
@@ -366,7 +313,9 @@ class _DesktopLayout extends StatelessWidget {
                       : AuraColors.white.withValues(alpha: 0.96),
                   border: Border(
                     right: BorderSide(
-                      color: isDark ? AuraColors.zinc800 : const Color(0xFFDCE6F2),
+                      color: isDark
+                          ? AuraColors.zinc800
+                          : const Color(0xFFDCE6F2),
                     ),
                   ),
                 ),
@@ -377,9 +326,7 @@ class _DesktopLayout extends StatelessWidget {
 
                     const Expanded(child: _SidebarNav()),
 
-                    _SidebarProfileButton(
-                      controller: controller,
-                    ),
+                    _SidebarProfileButton(controller: controller),
 
                     const SizedBox(height: 24),
                   ],
@@ -389,47 +336,26 @@ class _DesktopLayout extends StatelessWidget {
               Expanded(
                 child: Column(
                   children: [
-                    _ShellHeader(
-                      route: controller.route,
-                    ),
+                    _ShellHeader(route: controller.route),
 
                     Expanded(
                       child: AnimatedSwitcher(
-                        duration:
-                            const Duration(
-                          milliseconds: 220,
-                        ),
+                        duration: const Duration(milliseconds: 220),
 
-                        switchInCurve:
-                            Curves.easeOut,
+                        switchInCurve: Curves.easeOut,
 
-                        switchOutCurve:
-                            Curves.easeIn,
+                        switchOutCurve: Curves.easeIn,
 
                         child: Padding(
-                          key: ValueKey(
-                            controller.route,
-                          ),
+                          key: ValueKey(_routeElementKey(controller)),
 
-                          padding:
-                              const EdgeInsets.all(
-                            24,
-                          ),
+                          padding: const EdgeInsets.all(24),
 
                           child: Center(
-                            child:
-                                ConstrainedBox(
-                              constraints:
-                                  const BoxConstraints(
-                                maxWidth: 1400,
-                              ),
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 1400),
 
-                              child:
-                                  AuraRouteView(
-                                route:
-                                    controller
-                                        .route,
-                              ),
+                              child: AuraRouteView(route: controller.route),
                             ),
                           ),
                         ),
@@ -447,32 +373,21 @@ class _DesktopLayout extends StatelessWidget {
               child: _RingingOverlay(
                 title:
                     controller.ringingAlarm?.time ??
-                        controller
-                            .ringingTimer
-                            ?.duration ??
-                        '00:00',
+                    controller.ringingTimer?.duration ??
+                    '00:00',
 
                 subtitle:
-                    controller.ringingAlarm
-                            ?.label ??
-                        controller
-                            .ringingTimer
-                            ?.label ??
-                        'Alerta',
+                    controller.ringingAlarm?.label ??
+                    controller.ringingTimer?.label ??
+                    'Alerta',
 
-                icon:
-                    controller.ringingAlarm !=
-                            null
-                        ? Icons.alarm_rounded
-                        : Icons.timer_rounded,
+                icon: controller.ringingAlarm != null
+                    ? Icons.alarm_rounded
+                    : Icons.timer_rounded,
 
-                onStop:
-                    controller.ringingAlarm !=
-                            null
-                        ? controller
-                            .stopRingingAlarm
-                        : controller
-                            .stopRingingTimer,
+                onStop: controller.ringingAlarm != null
+                    ? controller.stopRingingAlarm
+                    : controller.stopRingingTimer,
                 onSnooze: controller.ringingAlarm != null
                     ? controller.snoozeRingingAlarm
                     : null,
@@ -483,14 +398,8 @@ class _DesktopLayout extends StatelessWidget {
             Positioned.fill(
               child: IgnorePointer(
                 child: ColoredBox(
-                  color:
-                      AuraColors.black
-                          .withValues(
-                    alpha:
-                        (1 -
-                                controller
-                                    .appBrightness) *
-                            0.45,
+                  color: AuraColors.black.withValues(
+                    alpha: (1 - controller.appBrightness) * 0.45,
                   ),
                 ),
               ),
@@ -561,54 +470,33 @@ class _SidebarNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AuraController controller =
-        AuraScope.of(context);
+    final AuraController controller = AuraScope.of(context);
 
-    final active =
-        controller.route.mainRoute == route;
+    final active = controller.route.mainRoute == route;
 
-    final color = active
-        ? AuraColors.cyan400
-        : AuraColors.zinc500;
+    final color = active ? AuraColors.cyan400 : AuraColors.zinc500;
 
     return InkWell(
       onTap: () => controller.goMain(route),
 
-      borderRadius:
-          BorderRadius.circular(
-        AuraRadii.md,
-      ),
+      borderRadius: BorderRadius.circular(AuraRadii.md),
 
       child: Container(
-        padding:
-            const EdgeInsets.all(12),
+        padding: const EdgeInsets.all(12),
 
         decoration: active
             ? BoxDecoration(
-                color:
-                    AuraColors.cyan500
-                        .withValues(
-                  alpha: 0.15,
-                ),
+                color: AuraColors.cyan500.withValues(alpha: 0.15),
 
-                borderRadius:
-                    BorderRadius.circular(
-                  AuraRadii.md,
-                ),
+                borderRadius: BorderRadius.circular(AuraRadii.md),
               )
             : null,
 
         child: Column(
-          mainAxisSize:
-              MainAxisSize.min,
+          mainAxisSize: MainAxisSize.min,
 
           children: [
-            Icon(
-              icon,
-              color: color,
-              size:
-                  active ? 28 : 24,
-            ),
+            Icon(icon, color: color, size: active ? 28 : 24),
 
             const SizedBox(height: 4),
 
@@ -617,17 +505,14 @@ class _SidebarNavItem extends StatelessWidget {
 
               maxLines: 1,
 
-              overflow:
-                  TextOverflow.ellipsis,
+              overflow: TextOverflow.ellipsis,
 
-              textAlign:
-                  TextAlign.center,
+              textAlign: TextAlign.center,
 
               style: TextStyle(
                 color: color,
                 fontSize: 9,
-                fontWeight:
-                    FontWeight.w600,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],
@@ -640,11 +525,8 @@ class _SidebarNavItem extends StatelessWidget {
 ///
 /// PROFILE BUTTON
 ///
-class _SidebarProfileButton
-    extends StatelessWidget {
-  const _SidebarProfileButton({
-    required this.controller,
-  });
+class _SidebarProfileButton extends StatelessWidget {
+  const _SidebarProfileButton({required this.controller});
 
   final AuraController controller;
 
@@ -653,13 +535,9 @@ class _SidebarProfileButton
     final name = controller.currentAccount?.name ?? 'Aura';
     final image = controller.currentAccount?.imageAsset;
     return InkWell(
-      onTap: () =>
-          controller.go(AuraRoute.profile),
+      onTap: () => controller.go(AuraRoute.profile),
 
-      borderRadius:
-          BorderRadius.circular(
-        AuraRadii.full,
-      ),
+      borderRadius: BorderRadius.circular(AuraRadii.full),
 
       child: Container(
         width: 60,
@@ -668,43 +546,27 @@ class _SidebarProfileButton
         decoration: BoxDecoration(
           shape: BoxShape.circle,
 
-          gradient:
-              controller.route.mainRoute ==
-                      AuraRoute.profile
-                  ? const LinearGradient(
-                      colors: [
-                        AuraColors.cyan400,
-                        Color(0xFF3B82F6),
-                      ],
-                    )
-                  : null,
+          gradient: controller.route.mainRoute == AuraRoute.profile
+              ? const LinearGradient(
+                  colors: [AuraColors.cyan400, Color(0xFF3B82F6)],
+                )
+              : null,
 
-          color:
-              controller.route.mainRoute ==
-                      AuraRoute.profile
-                  ? null
-                  : AuraColors.zinc800,
+          color: controller.route.mainRoute == AuraRoute.profile
+              ? null
+              : AuraColors.zinc800,
         ),
 
-        padding:
-            const EdgeInsets.all(2),
+        padding: const EdgeInsets.all(2),
 
-        child: _AvatarCircle(
-          name: name,
-          imageUrl: image,
-          size: 56,
-        ),
+        child: _AvatarCircle(name: name, imageUrl: image, size: 56),
       ),
     );
   }
 }
 
 class _AvatarCircle extends StatelessWidget {
-  const _AvatarCircle({
-    required this.name,
-    required this.size,
-    this.imageUrl,
-  });
+  const _AvatarCircle({required this.name, required this.size, this.imageUrl});
 
   final String name;
   final double size;
@@ -770,8 +632,7 @@ class _AvatarCircle extends StatelessWidget {
 ///
 /// RINGING OVERLAY
 ///
-class _RingingOverlay
-    extends StatelessWidget {
+class _RingingOverlay extends StatelessWidget {
   const _RingingOverlay({
     required this.title,
     required this.subtitle,
@@ -789,68 +650,43 @@ class _RingingOverlay
   @override
   Widget build(BuildContext context) {
     return Container(
-      color:
-          AuraColors.black.withValues(
-        alpha: 0.62,
-      ),
+      color: AuraColors.black.withValues(alpha: 0.62),
 
       alignment: Alignment.center,
 
-      padding:
-          const EdgeInsets.all(28),
+      padding: const EdgeInsets.all(28),
 
-      child:
-          TweenAnimationBuilder<double>(
-        tween:
-            Tween(begin: 0.92, end: 1),
+      child: TweenAnimationBuilder<double>(
+        tween: Tween(begin: 0.92, end: 1),
 
-        duration:
-            const Duration(milliseconds: 260),
+        duration: const Duration(milliseconds: 260),
 
         curve: Curves.easeOutBack,
 
-        builder:
-            (context, scale, child) {
-          return Transform.scale(
-            scale: scale,
-            child: child,
-          );
+        builder: (context, scale, child) {
+          return Transform.scale(scale: scale, child: child);
         },
 
         child: Container(
           width: double.infinity,
 
-          padding:
-              const EdgeInsets.all(22),
+          padding: const EdgeInsets.all(22),
 
           decoration: BoxDecoration(
             color: AuraColors.zinc900,
 
-            borderRadius:
-                BorderRadius.circular(
-              AuraRadii.xl,
-            ),
+            borderRadius: BorderRadius.circular(AuraRadii.xl),
 
             border: Border.all(
-              color:
-                  AuraColors.cyan500
-                      .withValues(
-                alpha: 0.4,
-              ),
+              color: AuraColors.cyan500.withValues(alpha: 0.4),
             ),
           ),
 
           child: Column(
-            mainAxisSize:
-                MainAxisSize.min,
+            mainAxisSize: MainAxisSize.min,
 
             children: [
-              Icon(
-                icon,
-                color:
-                    AuraColors.cyan400,
-                size: 44,
-              ),
+              Icon(icon, color: AuraColors.cyan400, size: 44),
 
               const SizedBox(height: 12),
 
@@ -858,11 +694,9 @@ class _RingingOverlay
                 title,
 
                 style: const TextStyle(
-                  color:
-                      AuraColors.white,
+                  color: AuraColors.white,
                   fontSize: 42,
-                  fontWeight:
-                      FontWeight.w900,
+                  fontWeight: FontWeight.w900,
                 ),
               ),
 
@@ -871,14 +705,11 @@ class _RingingOverlay
               Text(
                 subtitle,
 
-                textAlign:
-                    TextAlign.center,
+                textAlign: TextAlign.center,
 
                 style: const TextStyle(
-                  color:
-                      AuraColors.zinc400,
-                  fontWeight:
-                      FontWeight.w700,
+                  color: AuraColors.zinc400,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
 
@@ -917,9 +748,7 @@ class _RingingOverlay
 /// HEADER
 ///
 class _ShellHeader extends StatelessWidget {
-  const _ShellHeader({
-    required this.route,
-  });
+  const _ShellHeader({required this.route});
 
   final AuraRoute route;
 
@@ -956,7 +785,9 @@ class _ShellHeader extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: isDark ? AuraColors.zinc400 : const Color(0xFF64748B),
+                    color: isDark
+                        ? AuraColors.zinc400
+                        : const Color(0xFF64748B),
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -1014,14 +845,20 @@ class _ShellHeader extends StatelessWidget {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Icon(Icons.water_drop_rounded, size: 11, color: AuraColors.cyan400),
+                  const Icon(
+                    Icons.water_drop_rounded,
+                    size: 11,
+                    color: AuraColors.cyan400,
+                  ),
                   const SizedBox(width: 2),
                   Text(
                     '${controller.weatherCondition} • ${controller.location}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: isDark ? AuraColors.zinc400 : const Color(0xFF64748B),
+                      color: isDark
+                          ? AuraColors.zinc400
+                          : const Color(0xFF64748B),
                       fontSize: 11,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1061,18 +898,14 @@ class _ShellHeader extends StatelessWidget {
 ///
 /// MIC BUTTON
 ///
-class _FloatingMicButton
-    extends StatelessWidget {
-  const _FloatingMicButton({
-    required this.listening,
-  });
+class _FloatingMicButton extends StatelessWidget {
+  const _FloatingMicButton({required this.listening});
 
   final bool listening;
 
   @override
   Widget build(BuildContext context) {
-    final AuraController controller =
-        AuraScope.of(context);
+    final AuraController controller = AuraScope.of(context);
     final stateColor = switch (controller.auraLightState) {
       AuraLightState.processing => AuraColors.purple500,
       AuraLightState.responding => AuraColors.purple500,
@@ -1083,12 +916,11 @@ class _FloatingMicButton
     };
     final foregroundColor =
         listening || controller.auraLightState != AuraLightState.idle
-            ? AuraColors.white
-            : AuraColors.cyan400;
+        ? AuraColors.white
+        : AuraColors.cyan400;
 
     return FloatingActionButton(
-      onPressed:
-          () => controller.toggleListening(),
+      onPressed: () => controller.toggleListening(),
 
       elevation: 10,
 
@@ -1096,9 +928,7 @@ class _FloatingMicButton
 
       foregroundColor: foregroundColor,
 
-      child: const Icon(
-        Icons.mic_rounded,
-      ),
+      child: const Icon(Icons.mic_rounded),
     );
   }
 }
@@ -1115,13 +945,7 @@ class _BottomNav extends StatelessWidget {
     return Container(
       height: 86,
 
-      padding:
-          const EdgeInsets.fromLTRB(
-        8,
-        8,
-        8,
-        12,
-      ),
+      padding: const EdgeInsets.fromLTRB(8, 8, 8, 12),
 
       decoration: BoxDecoration(
         color: isDark
@@ -1135,8 +959,7 @@ class _BottomNav extends StatelessWidget {
       ),
 
       child: Row(
-        mainAxisAlignment:
-            MainAxisAlignment.spaceAround,
+        mainAxisAlignment: MainAxisAlignment.spaceAround,
 
         children: [
           _NavItem(
@@ -1187,53 +1010,37 @@ class _NavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final AuraController controller =
-        AuraScope.of(context);
+    final AuraController controller = AuraScope.of(context);
 
-    final active =
-        controller.route.mainRoute == route;
+    final active = controller.route.mainRoute == route;
 
-    final color = active
-        ? AuraColors.cyan400
-        : AuraColors.zinc500;
+    final color = active ? AuraColors.cyan400 : AuraColors.zinc500;
 
     return InkWell(
-      onTap: () =>
-          controller.goMain(route),
+      onTap: () => controller.goMain(route),
 
-      borderRadius:
-          BorderRadius.circular(
-        AuraRadii.lg,
-      ),
+      borderRadius: BorderRadius.circular(AuraRadii.lg),
 
       child: SizedBox(
         width: 70,
 
         child: Column(
-          mainAxisAlignment:
-              MainAxisAlignment.center,
+          mainAxisAlignment: MainAxisAlignment.center,
 
           children: [
-            Icon(
-              icon,
-              color: color,
-              size:
-                  active ? 28 : 25,
-            ),
+            Icon(icon, color: color, size: active ? 28 : 25),
 
             const SizedBox(height: 4),
 
             Text(
               label,
 
-              textAlign:
-                  TextAlign.center,
+              textAlign: TextAlign.center,
 
               style: TextStyle(
                 color: color,
                 fontSize: 11,
-                fontWeight:
-                    FontWeight.w600,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ],

@@ -10,7 +10,8 @@ class ModelCodecs {
       phone: (json['phone'] ?? '').toString(),
       time: (json['time'] ?? 'Celular').toString(),
       type: (json['type'] ?? 'Contato').toString(),
-      imageAsset: (json['image_asset'] ?? json['avatar_url'] ?? '')
+      imageAsset:
+          (json['image_asset'] ?? json['avatar_url'] ?? '')
               .toString()
               .trim()
               .isEmpty
@@ -89,7 +90,39 @@ class ModelCodecs {
       manufacturer: (json['manufacturer'] ?? '').toString(),
       model: (json['model'] ?? '').toString(),
       groupId: (json['group_id'] ?? '').toString(),
-      tvVolume: json['tvVolume'] is num ? (json['tvVolume'] as num).toInt() : 50,
+      homeAssistantEntityId:
+          (json['homeAssistantEntityId'] ??
+                  json['home_assistant_entity_id'] ??
+                  '')
+              .toString(),
+      lightMode: (json['lightMode'] ?? json['light_mode'] ?? 'white')
+          .toString(),
+      colorTemperatureKelvin: json['colorTemperatureKelvin'] is num
+          ? (json['colorTemperatureKelvin'] as num).round()
+          : json['color_temperature_kelvin'] is num
+          ? (json['color_temperature_kelvin'] as num).round()
+          : 4000,
+      colorSaturation: json['colorSaturation'] is num
+          ? (json['colorSaturation'] as num).round()
+          : json['color_saturation'] is num
+          ? (json['color_saturation'] as num).round()
+          : 100,
+      effectId: (json['effectId'] ?? json['effect_id'] ?? 'night').toString(),
+      musicSyncEnabled:
+          json['musicSyncEnabled'] == true ||
+          json['music_sync_enabled'] == true,
+      groupedLightIds:
+          (json['groupedLightIds'] ?? json['grouped_light_ids'])
+              is List<dynamic>
+          ? ((json['groupedLightIds'] ?? json['grouped_light_ids'])
+                    as List<dynamic>)
+                .map((item) => item.toString())
+                .where((item) => item.trim().isNotEmpty)
+                .toList()
+          : const [],
+      tvVolume: json['tvVolume'] is num
+          ? (json['tvVolume'] as num).toInt()
+          : 50,
       tvChannel: json['tvChannel'] is num
           ? (json['tvChannel'] as num).toInt()
           : 5,
@@ -130,6 +163,20 @@ class ModelCodecs {
       'manufacturer': device.manufacturer,
       'model': device.model,
       'group_id': device.groupId,
+      'homeAssistantEntityId': device.homeAssistantEntityId,
+      'home_assistant_entity_id': device.homeAssistantEntityId,
+      'lightMode': device.lightMode,
+      'light_mode': device.lightMode,
+      'colorTemperatureKelvin': device.colorTemperatureKelvin,
+      'color_temperature_kelvin': device.colorTemperatureKelvin,
+      'colorSaturation': device.colorSaturation,
+      'color_saturation': device.colorSaturation,
+      'effectId': device.effectId,
+      'effect_id': device.effectId,
+      'musicSyncEnabled': device.musicSyncEnabled,
+      'music_sync_enabled': device.musicSyncEnabled,
+      'groupedLightIds': device.groupedLightIds,
+      'grouped_light_ids': device.groupedLightIds,
       'tvVolume': device.tvVolume,
       'tvChannel': device.tvChannel,
       'tvBrightness': device.tvBrightness,
@@ -174,11 +221,7 @@ class ModelCodecs {
   }
 
   static Map<String, dynamic> listItemToJson(AuraListItem item) {
-    return {
-      'id': item.id,
-      'text': item.text,
-      'checked': item.checked,
-    };
+    return {'id': item.id, 'text': item.text, 'checked': item.checked};
   }
 
   static AuraNote noteFromJson(Map<String, dynamic> json) {
@@ -190,11 +233,7 @@ class ModelCodecs {
   }
 
   static Map<String, dynamic> noteToJson(AuraNote note) {
-    return {
-      'id': note.id,
-      'title': note.title,
-      'preview': note.preview,
-    };
+    return {'id': note.id, 'title': note.title, 'preview': note.preview};
   }
 
   static AuraAlarm alarmFromJson(Map<String, dynamic> json) {
@@ -331,13 +370,15 @@ class ModelCodecs {
       name: (json['name'] ?? 'Membro').toString(),
       email: (json['email'] ?? '').toString(),
       role: (json['role'] ?? 'Membro').toString(),
-      imageAsset: (json['image_asset'] ?? json['avatar_url'] ?? '')
+      imageAsset:
+          (json['image_asset'] ?? json['avatar_url'] ?? '')
               .toString()
               .trim()
               .isEmpty
           ? null
           : (json['image_asset'] ?? json['avatar_url']).toString(),
-      imagePath: (json['image_path'] ?? json['avatar_path'] ?? '')
+      imagePath:
+          (json['image_path'] ?? json['avatar_path'] ?? '')
               .toString()
               .trim()
               .isEmpty
@@ -395,13 +436,15 @@ class ModelCodecs {
       ownerId: (merged['owner_id'] ?? '').toString(),
       name: (merged['name'] ?? 'Aura Mind').toString(),
       inviteCode: (merged['invite_code'] ?? '').toString(),
-      imageAsset: (merged['image_asset'] ?? merged['image_url'] ?? '')
+      imageAsset:
+          (merged['image_asset'] ?? merged['image_url'] ?? '')
               .toString()
               .trim()
               .isEmpty
           ? null
           : (merged['image_asset'] ?? merged['image_url']).toString(),
-      imagePath: (merged['image_path'] ?? merged['avatar_path'] ?? '')
+      imagePath:
+          (merged['image_path'] ?? merged['avatar_path'] ?? '')
               .toString()
               .trim()
               .isEmpty
@@ -551,6 +594,16 @@ class ModelCodecs {
       available: json['available'] != false,
       connected:
           json['connected'] == true || (json['status'] ?? '') == 'connected',
+      bssid: (json['bssid'] ?? '').toString().trim().isEmpty
+          ? null
+          : (json['bssid'] ?? '').toString(),
+      frequencyMhz: json['frequency_mhz'] is num
+          ? (json['frequency_mhz'] as num).round()
+          : json['frequencyMhz'] is num
+          ? (json['frequencyMhz'] as num).round()
+          : null,
+      rssi: json['rssi'] is num ? (json['rssi'] as num).round() : null,
+      isSecure: json['is_secure'] != false && json['isSecure'] != false,
     );
   }
 
@@ -563,6 +616,10 @@ class ModelCodecs {
       'available': item.available,
       'connected': item.connected,
       'status': item.connected ? 'connected' : 'available',
+      'bssid': item.bssid,
+      'frequency_mhz': item.frequencyMhz,
+      'rssi': item.rssi,
+      'is_secure': item.isSecure,
     };
   }
 
@@ -570,8 +627,7 @@ class ModelCodecs {
     return AuraPrivacy(
       allowLocationTracking: json['allow_location_tracking'] == true,
       allowAnalytics: json['allow_analytics'] == true,
-      allowThirdPartyIntegration:
-          json['allow_third_party_integration'] == true,
+      allowThirdPartyIntegration: json['allow_third_party_integration'] == true,
       dataRetentionDays: json['data_retention_days'] is num
           ? (json['data_retention_days'] as num).round()
           : 90,
@@ -601,9 +657,12 @@ class ModelCodecs {
       utcOffsetMinutes: json['utc_offset_minutes'] is num
           ? (json['utc_offset_minutes'] as num).round()
           : 0,
-      latitude: json['latitude'] is num ? (json['latitude'] as num).toDouble() : 0,
-      longitude:
-          json['longitude'] is num ? (json['longitude'] as num).toDouble() : 0,
+      latitude: json['latitude'] is num
+          ? (json['latitude'] as num).toDouble()
+          : 0,
+      longitude: json['longitude'] is num
+          ? (json['longitude'] as num).toDouble()
+          : 0,
     );
   }
 

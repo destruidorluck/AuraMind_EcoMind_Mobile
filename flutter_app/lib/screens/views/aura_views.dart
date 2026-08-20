@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -10,6 +11,10 @@ import '../../core/localization/aura_localizations.dart';
 import '../../core/theme/aura_colors.dart';
 import '../../core/theme/aura_radii.dart';
 import '../../core/theme/aura_spacing.dart';
+import '../../features/devices/models/wifi_network.dart';
+import '../../features/devices/widgets/wifi_network_card.dart';
+import '../../features/devices/widgets/wifi_provision_dialog.dart';
+import '../../features/light/widgets/light_control_screen.dart';
 import '../../models/aura_models.dart';
 import '../../services/aura_platform_service.dart';
 import '../../state/aura_controller.dart';
@@ -2174,8 +2179,7 @@ class _MediaViewState extends State<MediaView> {
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AuraColors.zinc400),
               ),
-              if (media.videoId.trim().isEmpty &&
-                  media.audioUrl.trim().isEmpty &&
+              if (media.audioUrl.trim().isEmpty &&
                   media.youtubeUrl.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
                 Text(
@@ -2252,9 +2256,7 @@ class _MediaViewState extends State<MediaView> {
                   ),
                 ],
               ),
-              if (media.videoId.trim().isEmpty &&
-                  media.audioUrl.trim().isEmpty &&
-                  media.youtubeUrl.trim().isNotEmpty) ...[
+              if (media.youtubeUrl.trim().isNotEmpty) ...[
                 const SizedBox(height: 12),
                 TextButton.icon(
                   onPressed: () => launchUrl(
@@ -4818,6 +4820,14 @@ class _DeviceAddFlowViewState extends State<DeviceAddFlowView> {
   }
 
   List<String> _modelsFor(AuraDeviceType type, String brand) {
+    if (type == AuraDeviceType.light && brand == 'Positivo') {
+      return [
+        'Positivo Smart Lampada RGB Wi-Fi PLW102',
+        'Positivo Smart Lampada Wi-Fi',
+        'Positivo Fita LED RGB',
+        'Positivo Painel Smart',
+      ];
+    }
     final generic = switch (type) {
       AuraDeviceType.light => [
         'E27 RGB',
@@ -5078,6 +5088,48 @@ class DeviceConfigUpgradedView extends StatelessWidget {
     final isEcoMind =
         device.type == AuraDeviceType.hub ||
         device.name.toLowerCase().replaceAll(' ', '').contains('ecomind');
+    if (!isEcoMind && device.type == AuraDeviceType.light) {
+      return _ScrollPage(
+        children: [
+          KeyedSubtree(
+            key: ValueKey('light-control-${device.id}'),
+            child: LightControlScreen(app: app, device: device),
+          ),
+          const SizedBox(height: 16),
+          _DeviceRoutineEditor(app: app, device: device),
+          const SizedBox(height: 16),
+          AuraSection(
+            child: Column(
+              children: [
+                AuraListTile(
+                  icon: Icons.info_rounded,
+                  title: 'Informacoes',
+                  subtitle: 'Firmware atualizado - conectado ao Aura Mind',
+                  onTap: () => _showDeviceInfoSheet(context, device),
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final confirmed = await _confirmDestructiveAction(
+                      context,
+                      title: 'Excluir dispositivo?',
+                      message: 'O dispositivo "${device.name}" sera removido.',
+                    );
+                    if (!context.mounted || !confirmed) return;
+                    app.deleteDevice(device.id);
+                  },
+                  icon: const Icon(Icons.delete_rounded),
+                  label: const Text('Excluir dispositivo'),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFFEF4444),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
     return _ScrollPage(
       children: [
         AuraSection(
@@ -5254,6 +5306,983 @@ class _DeviceLightSettings extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+}
+
+enum _AuraLampPanel { white, colors, effects, music }
+
+class _AuraLampControlSettings extends StatefulWidget {
+  const _AuraLampControlSettings({required this.app, required this.device});
+
+  final AuraController app;
+  final AuraDevice device;
+
+  @override
+  State<_AuraLampControlSettings> createState() =>
+      _AuraLampControlSettingsState();
+}
+
+class _AuraLampControlSettingsState extends State<_AuraLampControlSettings> {
+  late _AuraLampPanel _panel;
+  late TextEditingController _entityController;
+
+  static const _whitePresets = [
+    (0xFFFFB061, 2700, 'Quente'),
+    (0xFFFFC990, 3200, 'Leitura'),
+    (0xFFFFFFFF, 4200, 'Neutro'),
+    (0xFFE8EEFF, 5200, 'Foco'),
+    (0xFFAFC8FF, 6500, 'Frio'),
+  ];
+
+  static const _colorPresets = [
+    0xFFFF1717,
+    0xFFFFFF00,
+    0xFF00F018,
+    0xFF15E6E6,
+    0xFF111BFF,
+    0xFFFF00E8,
+  ];
+
+  static const _effects = [
+    ('night', 'Noite', Icons.nightlight_round, [0xFF050B24, 0xFF0EA5E9]),
+    ('reading', 'Leitura', Icons.menu_book_rounded, [0xFFFFD6A0, 0xFF7C3AED]),
+    ('work', 'Trabalho', Icons.work_rounded, [0xFF334155, 0xFF06B6D4]),
+    ('leisure', 'Lazer', Icons.weekend_rounded, [0xFFFFFFFF, 0xFF60A5FA]),
+    ('soft', 'Suave', Icons.blur_on_rounded, [0xFFFFF7ED, 0xFFE0E7FF]),
+    ('party', 'Festa', Icons.celebration_rounded, [0xFFDB2777, 0xFF2563EB]),
+    ('fun', 'Diversao', Icons.sports_esports_rounded, [0xFFA855F7, 0xFF06B6D4]),
+    (
+      'multicolor',
+      'Multicolorido',
+      Icons.gradient_rounded,
+      [0xFFFF1717, 0xFF00F018],
+    ),
+  ];
+
+  @override
+  void initState() {
+    super.initState();
+    _panel = _panelFromMode(widget.device.lightMode);
+    _entityController = TextEditingController(
+      text: widget.device.homeAssistantEntityId,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _AuraLampControlSettings oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.device.id != widget.device.id) {
+      _panel = _panelFromMode(widget.device.lightMode);
+      _entityController.text = widget.device.homeAssistantEntityId;
+    }
+  }
+
+  @override
+  void dispose() {
+    _entityController.dispose();
+    super.dispose();
+  }
+
+  static _AuraLampPanel _panelFromMode(String mode) {
+    return switch (mode) {
+      'color' => _AuraLampPanel.colors,
+      'effect' => _AuraLampPanel.effects,
+      'music' => _AuraLampPanel.music,
+      _ => _AuraLampPanel.white,
+    };
+  }
+
+  Future<void> _send({
+    required String action,
+    int? intensity,
+    int? colorHex,
+    String? lightMode,
+    int? colorTemperatureKelvin,
+    int? colorSaturation,
+    String? effectId,
+    bool? musicSyncEnabled,
+  }) async {
+    final result = await widget.app.controlLightDevice(
+      widget.device.id,
+      action: action,
+      intensity: intensity,
+      colorHex: colorHex,
+      lightMode: lightMode,
+      colorTemperatureKelvin: colorTemperatureKelvin,
+      colorSaturation: colorSaturation,
+      effectId: effectId,
+      musicSyncEnabled: musicSyncEnabled,
+    );
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(result)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final device = widget.device;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Center(
+          child: Column(
+            children: [
+              Text(
+                device.name,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                '${device.room} • ${device.connectionLabel}',
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AuraColors.zinc400),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        const _TwoGhzNotice(
+          text: 'Use rede Wi-Fi 2,4 GHz para a lampada e para a EcoMind/ESP32.',
+        ),
+        const SizedBox(height: 14),
+        Container(
+          width: double.infinity,
+          padding: const EdgeInsets.fromLTRB(18, 18, 18, 22),
+          decoration: BoxDecoration(
+            color: const Color(0xFF062B36),
+            borderRadius: BorderRadius.circular(AuraRadii.xl),
+            border: Border.all(
+              color: AuraColors.cyan500.withValues(alpha: 0.18),
+            ),
+          ),
+          child: Column(
+            children: [
+              Row(
+                children: [
+                  _LightQuickAction(
+                    icon: Icons.format_list_bulleted_rounded,
+                    label: 'Agrupar',
+                    onTap: _openGroupSheet,
+                  ),
+                  const Spacer(),
+                  _LightQuickAction(
+                    icon: Icons.timer_rounded,
+                    label: 'Timer',
+                    onTap: _createTimerRoutine,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 18),
+              _LightRingControl(
+                panel: _panel,
+                active: device.active,
+                color: Color(device.colorHex),
+                onPower: () =>
+                    _send(action: device.active ? 'turn_off' : 'turn_on'),
+                onColorPreview: (color) {
+                  if (_panel != _AuraLampPanel.colors) return;
+                  widget.app.updateLightSettings(
+                    device.id,
+                    colorHex: _argbFromColor(color),
+                    lightMode: 'color',
+                  );
+                },
+                onColorSelected: (color) {
+                  if (_panel != _AuraLampPanel.colors) return;
+                  _send(
+                    action: 'turn_on',
+                    lightMode: 'color',
+                    colorHex: _argbFromColor(color),
+                  );
+                },
+              ),
+              const SizedBox(height: 24),
+              _panelContent(device),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        _LargeSliderTile(
+          icon: Icons.light_mode_rounded,
+          title: 'Brilho',
+          valueText: '${device.value ?? 80}%',
+          value: (device.value ?? 80).toDouble(),
+          min: 0,
+          max: 100,
+          divisions: 20,
+          onChanged: (value) =>
+              _send(action: 'turn_on', intensity: value.round()),
+        ),
+        if (_panel == _AuraLampPanel.colors) ...[
+          const SizedBox(height: 10),
+          _LargeSliderTile(
+            icon: Icons.water_drop_rounded,
+            title: 'Saturacao',
+            valueText: '${device.colorSaturation}%',
+            value: device.colorSaturation.toDouble(),
+            min: 0,
+            max: 100,
+            divisions: 20,
+            onChanged: (value) => _send(
+              action: 'turn_on',
+              lightMode: 'color',
+              colorSaturation: value.round(),
+            ),
+          ),
+        ],
+        const SizedBox(height: 18),
+        _LightModeTabs(
+          selected: _panel,
+          onChanged: (panel) {
+            setState(() => _panel = panel);
+            widget.app.updateLightSettings(
+              device.id,
+              lightMode: switch (panel) {
+                _AuraLampPanel.white => 'white',
+                _AuraLampPanel.colors => 'color',
+                _AuraLampPanel.effects => 'effect',
+                _AuraLampPanel.music => 'music',
+              },
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        AuraTextField(
+          label: 'Entidade Home Assistant',
+          hint: 'Ex: light.sala_smart_lampada',
+          controller: _entityController,
+          onChanged: (value) => widget.app.updateLightSettings(
+            device.id,
+            homeAssistantEntityId: value,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _panelContent(AuraDevice device) {
+    return switch (_panel) {
+      _AuraLampPanel.white => _WhitePresetRow(
+        selectedKelvin: device.colorTemperatureKelvin,
+        presets: _whitePresets,
+        onTap: (preset) => _send(
+          action: 'turn_on',
+          lightMode: 'white',
+          colorHex: preset.$1,
+          colorTemperatureKelvin: preset.$2,
+        ),
+      ),
+      _AuraLampPanel.colors => _ColorPresetRow(
+        selectedColor: device.colorHex,
+        colors: _colorPresets,
+        onTap: (color) =>
+            _send(action: 'turn_on', lightMode: 'color', colorHex: color),
+      ),
+      _AuraLampPanel.effects => _EffectGrid(
+        selected: device.effectId,
+        effects: _effects,
+        onTap: (effect) =>
+            _send(action: 'turn_on', lightMode: 'effect', effectId: effect.$1),
+      ),
+      _AuraLampPanel.music => _MusicLightPanel(
+        enabled: device.musicSyncEnabled,
+        onChanged: (enabled) => _send(
+          action: 'turn_on',
+          lightMode: 'music',
+          effectId: 'music',
+          musicSyncEnabled: enabled,
+        ),
+      ),
+    };
+  }
+
+  Future<void> _createTimerRoutine() async {
+    final time = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+    );
+    if (!mounted || time == null) return;
+    final label =
+        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+    final error = widget.app.upsertRoutine(
+      widget.device.id,
+      'Timer da lampada',
+      label,
+    );
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error ?? 'Timer criado para $label.')),
+    );
+  }
+
+  Future<void> _openGroupSheet() async {
+    final otherLights = widget.app.devices
+        .where(
+          (item) =>
+              item.type == AuraDeviceType.light && item.id != widget.device.id,
+        )
+        .toList();
+    final selected = widget.device.groupedLightIds.toSet();
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 6, 20, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Agrupar lampadas',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    if (otherLights.isEmpty)
+                      const Text(
+                        'Adicione outra lampada para controlar em grupo.',
+                        style: TextStyle(color: AuraColors.zinc400),
+                      )
+                    else
+                      for (final light in otherLights)
+                        CheckboxListTile(
+                          value: selected.contains(light.id),
+                          title: Text(light.name),
+                          subtitle: Text(light.room),
+                          onChanged: (value) {
+                            setSheetState(() {
+                              if (value == true) {
+                                selected.add(light.id);
+                              } else {
+                                selected.remove(light.id);
+                              }
+                            });
+                          },
+                        ),
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      child: FilledButton.icon(
+                        onPressed: () {
+                          widget.app.updateLightSettings(
+                            widget.device.id,
+                            groupedLightIds: selected.toList(),
+                          );
+                          Navigator.of(context).pop();
+                        },
+                        icon: const Icon(Icons.check_rounded),
+                        label: const Text('Salvar grupo'),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+}
+
+class _TwoGhzNotice extends StatelessWidget {
+  const _TwoGhzNotice({required this.text});
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AuraColors.cyan500.withValues(alpha: 0.10),
+        borderRadius: BorderRadius.circular(AuraRadii.lg),
+        border: Border.all(color: AuraColors.cyan500.withValues(alpha: 0.28)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.wifi_rounded, color: AuraColors.cyan400),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: const TextStyle(
+                color: AuraColors.zinc300,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LightQuickAction extends StatelessWidget {
+  const _LightQuickAction({
+    required this.icon,
+    required this.label,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(99),
+      child: Column(
+        children: [
+          Container(
+            width: 58,
+            height: 58,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AuraColors.white),
+            ),
+            child: Icon(icon, color: AuraColors.white, size: 28),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            label,
+            style: const TextStyle(
+              color: AuraColors.white,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+int _argbFromColor(Color color) {
+  int channel(double value) => (value * 255).round().clamp(0, 255).toInt();
+  return (channel(color.a) << 24) |
+      (channel(color.r) << 16) |
+      (channel(color.g) << 8) |
+      channel(color.b);
+}
+
+class _LightRingControl extends StatelessWidget {
+  const _LightRingControl({
+    required this.panel,
+    required this.active,
+    required this.color,
+    required this.onPower,
+    required this.onColorPreview,
+    required this.onColorSelected,
+  });
+
+  final _AuraLampPanel panel;
+  final bool active;
+  final Color color;
+  final VoidCallback onPower;
+  final ValueChanged<Color> onColorPreview;
+  final ValueChanged<Color> onColorSelected;
+
+  @override
+  Widget build(BuildContext context) {
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final maxWidth = constraints.maxWidth.isFinite
+            ? constraints.maxWidth
+            : MediaQuery.sizeOf(context).width;
+        final size = maxWidth.clamp(232.0, 326.0).toDouble();
+        final colorPickerEnabled = panel == _AuraLampPanel.colors && active;
+        Color? pendingColor;
+
+        Color? colorFromPosition(Offset localPosition) {
+          final center = Offset(size / 2, size / 2);
+          final delta = localPosition - center;
+          if (delta.distance < size * 0.18 || delta.distance > size * 0.54) {
+            return null;
+          }
+          final angle = math.atan2(delta.dy, delta.dx);
+          final hue = ((angle * 180 / math.pi) + 360) % 360;
+          final saturation = ((delta.distance - size * 0.18) / (size * 0.34))
+              .clamp(0.55, 1.0)
+              .toDouble();
+          return HSVColor.fromAHSV(1, hue, saturation, 1).toColor();
+        }
+
+        void preview(Offset localPosition) {
+          final selected = colorFromPosition(localPosition);
+          if (selected == null) return;
+          pendingColor = selected;
+          onColorPreview(selected);
+        }
+
+        void commit(Offset localPosition) {
+          final selected = colorFromPosition(localPosition);
+          if (selected == null) return;
+          pendingColor = selected;
+          onColorSelected(selected);
+        }
+
+        return Center(
+          child: SizedBox.square(
+            dimension: size,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                GestureDetector(
+                  behavior: HitTestBehavior.translucent,
+                  onPanDown: colorPickerEnabled
+                      ? (details) => preview(details.localPosition)
+                      : null,
+                  onPanUpdate: colorPickerEnabled
+                      ? (details) => preview(details.localPosition)
+                      : null,
+                  onPanEnd: colorPickerEnabled
+                      ? (_) {
+                          final selected = pendingColor;
+                          if (selected != null) onColorSelected(selected);
+                        }
+                      : null,
+                  onTapUp: colorPickerEnabled
+                      ? (details) => commit(details.localPosition)
+                      : null,
+                  child: CustomPaint(
+                    size: Size.square(size),
+                    painter: _LightRingPainter(
+                      panel: panel,
+                      active: active,
+                      color: color,
+                    ),
+                  ),
+                ),
+                AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  width: size * 0.39,
+                  height: size * 0.39,
+                  decoration: BoxDecoration(
+                    color: active ? AuraColors.white : Colors.transparent,
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AuraColors.white, width: 2),
+                    boxShadow: active
+                        ? [
+                            BoxShadow(
+                              color: AuraColors.white.withValues(alpha: 0.35),
+                              blurRadius: 26,
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: IconButton(
+                    onPressed: onPower,
+                    iconSize: size * 0.20,
+                    color: active ? const Color(0xFF062B36) : AuraColors.white,
+                    icon: const Icon(Icons.power_settings_new_rounded),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _LightRingPainter extends CustomPainter {
+  const _LightRingPainter({
+    required this.panel,
+    required this.active,
+    required this.color,
+  });
+
+  final _AuraLampPanel panel;
+  final bool active;
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final rect = Offset.zero & size;
+    final center = rect.center;
+    final stroke = size.width * 0.105;
+    final start = 0.78 * 3.141592653589793;
+    final sweep = 1.72 * 3.141592653589793;
+    final inactivePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = stroke
+      ..color = AuraColors.white.withValues(alpha: 0.18);
+    final activePaint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeCap = StrokeCap.round
+      ..strokeWidth = stroke;
+
+    if (!active) {
+      canvas.drawArc(
+        rect.deflate(stroke / 2),
+        start,
+        sweep,
+        false,
+        inactivePaint,
+      );
+      return;
+    }
+
+    if (panel == _AuraLampPanel.colors || panel == _AuraLampPanel.music) {
+      activePaint.shader = const SweepGradient(
+        colors: [
+          Color(0xFFFF1717),
+          Color(0xFFFFFF00),
+          Color(0xFF00F018),
+          Color(0xFF15E6E6),
+          Color(0xFF111BFF),
+          Color(0xFFFF00E8),
+          Color(0xFFFF1717),
+        ],
+      ).createShader(rect);
+      canvas.drawCircle(center, (size.width - stroke) / 2, activePaint);
+      if (panel == _AuraLampPanel.colors) {
+        final hue = HSVColor.fromColor(color).hue;
+        final angle = hue * math.pi / 180;
+        final knobRadius = (size.width - stroke) / 2;
+        final knob =
+            center + Offset(math.cos(angle), math.sin(angle)) * knobRadius;
+        final shadow = Paint()
+          ..color = AuraColors.black.withValues(alpha: 0.20)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8);
+        canvas
+          ..drawCircle(knob, stroke * 0.36, shadow)
+          ..drawCircle(
+            knob,
+            stroke * 0.32,
+            Paint()..color = color,
+          )
+          ..drawCircle(
+            knob,
+            stroke * 0.34,
+            Paint()
+              ..style = PaintingStyle.stroke
+              ..strokeWidth = 3
+              ..color = AuraColors.white,
+          );
+      }
+      return;
+    } else if (panel == _AuraLampPanel.effects) {
+      activePaint.shader = LinearGradient(
+        colors: [color, AuraColors.cyan400, AuraColors.purple400],
+      ).createShader(rect);
+    } else {
+      activePaint.shader = const SweepGradient(
+        colors: [
+          Color(0xFFFFB061),
+          Color(0xFFFFD2A0),
+          Color(0xFFFFFFFF),
+          Color(0xFFE8EEFF),
+          Color(0xFFAFC8FF),
+        ],
+      ).createShader(rect);
+    }
+    canvas.drawArc(rect.deflate(stroke / 2), start, sweep, false, activePaint);
+  }
+
+  @override
+  bool shouldRepaint(covariant _LightRingPainter oldDelegate) {
+    return oldDelegate.panel != panel ||
+        oldDelegate.active != active ||
+        oldDelegate.color != color;
+  }
+}
+
+class _WhitePresetRow extends StatelessWidget {
+  const _WhitePresetRow({
+    required this.selectedKelvin,
+    required this.presets,
+    required this.onTap,
+  });
+
+  final int selectedKelvin;
+  final List<(int, int, String)> presets;
+  final ValueChanged<(int, int, String)> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 18,
+      runSpacing: 10,
+      children: [
+        for (final preset in presets)
+          _LightColorDot(
+            color: Color(preset.$1),
+            selected: selectedKelvin == preset.$2,
+            onTap: () => onTap(preset),
+          ),
+      ],
+    );
+  }
+}
+
+class _ColorPresetRow extends StatelessWidget {
+  const _ColorPresetRow({
+    required this.selectedColor,
+    required this.colors,
+    required this.onTap,
+  });
+
+  final int selectedColor;
+  final List<int> colors;
+  final ValueChanged<int> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Wrap(
+      alignment: WrapAlignment.center,
+      spacing: 18,
+      runSpacing: 10,
+      children: [
+        for (final color in colors)
+          _LightColorDot(
+            color: Color(color),
+            selected: selectedColor == color,
+            onTap: () => onTap(color),
+          ),
+      ],
+    );
+  }
+}
+
+class _LightColorDot extends StatelessWidget {
+  const _LightColorDot({
+    required this.color,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final Color color;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(99),
+      child: Container(
+        width: 48,
+        height: 48,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: selected ? AuraColors.white : Colors.transparent,
+            width: 3,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _EffectGrid extends StatelessWidget {
+  const _EffectGrid({
+    required this.selected,
+    required this.effects,
+    required this.onTap,
+  });
+
+  final String selected;
+  final List<(String, String, IconData, List<int>)> effects;
+  final ValueChanged<(String, String, IconData, List<int>)> onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return GridView.count(
+      crossAxisCount: MediaQuery.sizeOf(context).width > 640 ? 4 : 2,
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      childAspectRatio: 2.25,
+      crossAxisSpacing: 12,
+      mainAxisSpacing: 12,
+      children: [
+        for (final effect in effects)
+          InkWell(
+            onTap: () => onTap(effect),
+            borderRadius: BorderRadius.circular(AuraRadii.lg),
+            child: Container(
+              padding: const EdgeInsets.all(8),
+              decoration: BoxDecoration(
+                color: selected == effect.$1
+                    ? AuraColors.white
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(AuraRadii.lg),
+                border: Border.all(
+                  color: AuraColors.white.withValues(alpha: 0.28),
+                ),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(8),
+                      gradient: LinearGradient(
+                        colors: effect.$4.map(Color.new).toList(),
+                      ),
+                    ),
+                    child: Icon(effect.$3, color: AuraColors.white),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      effect.$2,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selected == effect.$1
+                            ? const Color(0xFF062B36)
+                            : AuraColors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _MusicLightPanel extends StatelessWidget {
+  const _MusicLightPanel({required this.enabled, required this.onChanged});
+
+  final bool enabled;
+  final ValueChanged<bool> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        Container(
+          width: 170,
+          height: 170,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(color: AuraColors.white, width: 2),
+          ),
+          child: const Icon(
+            Icons.music_note_rounded,
+            color: AuraColors.white,
+            size: 78,
+          ),
+        ),
+        const SizedBox(height: 18),
+        _FullWidthToggleTile(
+          icon: Icons.graphic_eq_rounded,
+          title: 'Sincronizar com musica',
+          subtitle: 'Envia efeito music para o Home Assistant',
+          value: enabled,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+}
+
+class _LightModeTabs extends StatelessWidget {
+  const _LightModeTabs({required this.selected, required this.onChanged});
+
+  final _AuraLampPanel selected;
+  final ValueChanged<_AuraLampPanel> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    const tabs = [
+      (_AuraLampPanel.white, Icons.lightbulb_outline_rounded, 'Branco'),
+      (_AuraLampPanel.colors, Icons.palette_outlined, 'Cores'),
+      (_AuraLampPanel.effects, Icons.image_outlined, 'Efeitos'),
+      (_AuraLampPanel.music, Icons.music_note_rounded, 'Musica'),
+    ];
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        for (final tab in tabs)
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: _LightTabButton(
+                icon: tab.$2,
+                label: tab.$3,
+                selected: selected == tab.$1,
+                onTap: () => onChanged(tab.$1),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+}
+
+class _LightTabButton extends StatelessWidget {
+  const _LightTabButton({
+    required this.icon,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final IconData icon;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(AuraRadii.lg),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        height: 82,
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? AuraColors.zinc600.withValues(alpha: 0.92)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(AuraRadii.lg),
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(
+              icon,
+              color: selected ? AuraColors.white : const Color(0xFF7C95A0),
+              size: 30,
+            ),
+            const SizedBox(height: 6),
+            FittedBox(
+              child: Text(
+                label,
+                style: TextStyle(
+                  color: selected ? AuraColors.white : const Color(0xFF7C95A0),
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -6098,6 +7127,23 @@ class WifiSettingsView extends StatefulWidget {
 
 class _WifiSettingsViewState extends State<WifiSettingsView> {
   final _search = TextEditingController();
+  AuraWifiInfo? _currentWifi;
+  bool _loadingCurrentWifi = true;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_loadCurrentWifi());
+  }
+
+  Future<void> _loadCurrentWifi() async {
+    final info = await AuraPlatformService.readCurrentWifiNetwork();
+    if (!mounted) return;
+    setState(() {
+      _currentWifi = info;
+      _loadingCurrentWifi = false;
+    });
+  }
 
   @override
   void dispose() {
@@ -6109,75 +7155,19 @@ class _WifiSettingsViewState extends State<WifiSettingsView> {
     BuildContext context,
     AuraController app, {
     String initialSsid = '',
+    WifiNetwork? network,
   }) async {
-    final ssidController = TextEditingController(text: initialSsid);
-    final passwordController = TextEditingController();
-    String status = '';
-    var showPassword = false;
     await showDialog<void>(
       context: context,
-      builder: (context) {
-        return StatefulBuilder(
-          builder: (context, setState) {
-            return AlertDialog(
-              title: const Text('Enviar Wi-Fi para EcoMind'),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  TextField(
-                    controller: ssidController,
-                    decoration: const InputDecoration(labelText: 'SSID'),
-                  ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    controller: passwordController,
-                    obscureText: !showPassword,
-                    decoration: InputDecoration(
-                      labelText: 'Senha',
-                      suffixIcon: IconButton(
-                        onPressed: () =>
-                            setState(() => showPassword = !showPassword),
-                        icon: Icon(
-                          showPassword
-                              ? Icons.visibility_off_rounded
-                              : Icons.visibility_rounded,
-                        ),
-                      ),
-                    ),
-                  ),
-                  if (status.isNotEmpty) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      status,
-                      style: const TextStyle(color: AuraColors.zinc400),
-                    ),
-                  ],
-                ],
-              ),
-              actions: [
-                TextButton(
-                  onPressed: () => Navigator.of(context).pop(),
-                  child: const Text('Cancelar'),
-                ),
-                FilledButton(
-                  onPressed: () async {
-                    final result = await app.provisionWifiToEsp32(
-                      ssid: ssidController.text,
-                      password: passwordController.text,
-                    );
-                    if (!context.mounted) return;
-                    setState(() => status = result);
-                  },
-                  child: const Text('Provisionar'),
-                ),
-              ],
-            );
-          },
-        );
-      },
+      builder: (context) => WifiProvisionDialog(
+        initialSsid: initialSsid.trim().isNotEmpty
+            ? initialSsid
+            : _currentWifi?.ssid ?? '',
+        network: network,
+        onSubmit: (ssid, password) =>
+            app.provisionWifiToEsp32(ssid: ssid, password: password),
+      ),
     );
-    ssidController.dispose();
-    passwordController.dispose();
   }
 
   @override
@@ -6220,6 +7210,31 @@ class _WifiSettingsViewState extends State<WifiSettingsView> {
                     : '${connected.name} • ${connected.signal}',
                 style: const TextStyle(color: AuraColors.zinc400),
               ),
+              const SizedBox(height: 10),
+              Text(
+                _loadingCurrentWifi
+                    ? 'Lendo Wi-Fi atual do aparelho...'
+                    : _currentWifi == null
+                    ? 'Wi-Fi atual indisponivel neste aparelho'
+                    : _currentWifi!.is24Ghz || _currentWifi!.frequencyMhz == 0
+                    ? 'Wi-Fi atual: ${_currentWifi!.ssid}'
+                    : 'Wi-Fi atual: ${_currentWifi!.ssid} (${_currentWifi!.frequencyMhz} MHz)',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color:
+                      _currentWifi?.is24Ghz == false &&
+                          (_currentWifi?.frequencyMhz ?? 0) > 0
+                      ? AuraColors.amber400
+                      : AuraColors.zinc400,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const _TwoGhzNotice(
+                text:
+                    'Use rede Wi-Fi 2,4 GHz para a lampada e para a EcoMind/ESP32.',
+              ),
               const SizedBox(height: 14),
               Wrap(
                 alignment: WrapAlignment.center,
@@ -6258,12 +7273,11 @@ class _WifiSettingsViewState extends State<WifiSettingsView> {
         ),
         const SizedBox(height: 14),
         for (final network in networks) ...[
-          AuraListTile(
-            icon: Icons.wifi_rounded,
-            title: network.name,
-            subtitle: network.connected
-                ? context.tr('connected_status')
-                : context.tr('available'),
+          WifiNetworkCard(
+            key: ValueKey(
+              'wifi-${network.bssid ?? network.id}-${network.name}',
+            ),
+            network: WifiNetwork.fromAuraNetworkItem(network),
             onTap: () async {
               final isManual =
                   network.id == 'wifi-manual' ||
@@ -6271,7 +7285,10 @@ class _WifiSettingsViewState extends State<WifiSettingsView> {
               await _openProvisionDialog(
                 context,
                 app,
-                initialSsid: isManual ? '' : network.name,
+                initialSsid: isManual ? _currentWifi?.ssid ?? '' : network.name,
+                network: isManual
+                    ? null
+                    : WifiNetwork.fromAuraNetworkItem(network),
               );
             },
           ),
@@ -7279,10 +8296,13 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
         ),
         const SizedBox(height: 8),
         TextButton.icon(
-          onPressed: () => app.updateAccountPhoto(account.id),
+          onPressed: app.profilePhotoUploading
+              ? null
+              : () => app.updateAccountPhoto(account.id),
           icon: const Icon(Icons.photo_camera_rounded),
           label: const Text('Trocar foto'),
         ),
+        _ProfilePhotoStatus(app: app),
         const SizedBox(height: 18),
         AuraTextField(label: 'Nome', hint: 'Nome do perfil', controller: name),
         const SizedBox(height: 12),
@@ -7671,6 +8691,52 @@ class _ProfileAvatar extends StatelessWidget {
   }
 }
 
+class _ProfilePhotoStatus extends StatelessWidget {
+  const _ProfilePhotoStatus({required this.app});
+
+  final AuraController app;
+
+  @override
+  Widget build(BuildContext context) {
+    if (!app.profilePhotoUploading && app.profilePhotoFeedback.isEmpty) {
+      return const SizedBox.shrink();
+    }
+    final color = app.profilePhotoFeedbackIsError
+        ? AuraColors.red400
+        : AuraColors.cyan400;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          if (app.profilePhotoUploading) ...[
+            SizedBox(
+              width: 18,
+              height: 18,
+              child: CircularProgressIndicator(strokeWidth: 2, color: color),
+            ),
+            const SizedBox(width: 10),
+          ],
+          Flexible(
+            child: Text(
+              app.profilePhotoFeedback,
+              textAlign: TextAlign.center,
+              style: TextStyle(color: color, fontWeight: FontWeight.w600),
+            ),
+          ),
+          if (!app.profilePhotoUploading && app.profilePhotoFeedback.isNotEmpty)
+            IconButton(
+              onPressed: app.clearProfilePhotoFeedback,
+              icon: const Icon(Icons.close_rounded),
+              color: color,
+              tooltip: 'Fechar mensagem',
+            ),
+        ],
+      ),
+    );
+  }
+}
+
 class ProfileView extends StatelessWidget {
   const ProfileView({super.key});
 
@@ -7694,12 +8760,13 @@ class ProfileView extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         TextButton.icon(
-          onPressed: account == null
+          onPressed: account == null || app.profilePhotoUploading
               ? null
               : () => app.updateAccountPhoto(account.id),
           icon: const Icon(Icons.photo_camera_rounded),
           label: const Text('Trocar foto'),
         ),
+        _ProfilePhotoStatus(app: app),
         const SizedBox(height: 14),
         Text(
           name,

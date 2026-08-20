@@ -5,7 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.database.Cursor
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
+import android.net.wifi.WifiInfo
+import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
@@ -14,17 +18,18 @@ import android.provider.Telephony
 import android.telephony.SmsManager
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
-import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import com.ryanheise.audioservice.AudioServiceActivity
 
-class MainActivity : FlutterActivity() {
-    private val channelName = "auramind/native_telephony"
+class MainActivity : AudioServiceActivity() {
+    private val telephonyChannelName = "auramind/native_telephony"
+    private val deviceChannelName = "auramind/native_device"
     private val requestCodeTelephony = 4042
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, channelName)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, telephonyChannelName)
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "requestTelephonyPermissions" -> {
@@ -55,6 +60,58 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, deviceChannelName)
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "getCurrentWifiNetwork" -> result.success(currentWifiNetwork())
+                    else -> result.notImplemented()
+                }
+            }
+    }
+
+    private fun currentWifiNetwork(): Map<String, Any> {
+        val wifiInfo = readWifiInfo()
+        val ssid = cleanSsid(wifiInfo?.ssid.orEmpty())
+        val frequency = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+            wifiInfo?.frequency ?: 0
+        } else {
+            0
+        }
+        return mapOf(
+            "ssid" to ssid,
+            "bssid" to wifiInfo?.bssid.orEmpty(),
+            "frequencyMhz" to frequency,
+            "is24Ghz" to (frequency in 2400..2500),
+        )
+    }
+
+    private fun readWifiInfo(): WifiInfo? {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val connectivityManager =
+                getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
+            val network = connectivityManager?.activeNetwork
+            val capabilities = network?.let { connectivityManager.getNetworkCapabilities(it) }
+            val transportInfo = capabilities?.transportInfo
+            if (
+                capabilities?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true &&
+                transportInfo is WifiInfo
+            ) {
+                return transportInfo
+            }
+        }
+
+        @Suppress("DEPRECATION")
+        val wifiManager =
+            applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
+        @Suppress("DEPRECATION")
+        return wifiManager?.connectionInfo
+    }
+
+    private fun cleanSsid(value: String): String {
+        val trimmed = value.trim().trim('"')
+        if (trimmed.equals("<unknown ssid>", ignoreCase = true)) return ""
+        if (trimmed.equals("0x", ignoreCase = true)) return ""
+        return trimmed
     }
 
     private fun requestTelephonyPermissions() {

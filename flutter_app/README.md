@@ -1,162 +1,141 @@
-# AuraMind Mobile
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=150&color=0:050816,45:111a3a,75:4b0082,100:00ffff&section=header&text=AuraMind%20Flutter&fontColor=ffffff&fontSize=38&fontAlignY=38"/>
 
-Aplicativo Flutter para o ecossistema AuraMind, com integração para autenticação, sincronização com Supabase, backend de IA e recursos de automação.
+<div align="center">
 
-> Release atual: `1.0.1+2`
+# Aplicativo AuraMind
 
-## Visão Geral
+### Guia técnico de desenvolvimento, dados, mídia e release
 
-O projeto inclui:
+<p>
+  <a href="../README.md">Projeto</a> |
+  <a href="./supabase/aura_mind_schema.sql">Supabase</a> |
+  <a href="../guidelines/Guidelines.md">Arquitetura</a> |
+  <a href="../CHANGELOG.md">Changelog</a>
+</p>
 
-- autenticação com Supabase;
-- sincronização de perfil, preferências e dados locais;
-- fotos do proprietário, membros e grupos no Storage do Supabase;
-- migração segura dos dados locais para o UUID autenticado;
-- player de mídia persistente durante a navegação interna;
-- comunicação com backend via HTTPS;
-- integração com dispositivos e automações;
-- interface mobile pensada para uso diário.
+<p>
+  <img src="https://img.shields.io/badge/Flutter-3.44-0B1020?style=for-the-badge&logo=flutter&logoColor=white" alt="Flutter" />
+  <img src="https://img.shields.io/badge/Dart-3.12-111827?style=for-the-badge&logo=dart&logoColor=00D9FF" alt="Dart" />
+  <img src="https://img.shields.io/badge/Release-1.0.2%2B3-4B0082?style=for-the-badge" alt="Release" />
+</p>
 
-## Stack Principal
+</div>
 
-- Flutter;
-- Dart;
-- Supabase;
-- REST APIs;
-- Material Design.
+## Módulos
 
-## Estrutura do Projeto
+| Pasta | Responsabilidade |
+|---|---|
+| `lib/core` | configuração, tema, rede e armazenamento |
+| `lib/features` | repositórios e contratos de domínio |
+| `lib/services` | áudio, plataforma, Bluetooth e notificações |
+| `lib/state` | sessão e estado global |
+| `lib/screens` | shell, rotas e telas |
+| `lib/widgets` | componentes compartilhados |
+| `supabase` | schema consolidado e migrations |
+| `test` | testes automatizados |
 
-- `lib/` — código principal do app;
-- `lib/core/` — configuração, tema, rede e utilidades;
-- `lib/features/` — regras de negócio e repositórios;
-- `lib/screens/` — telas e navegação;
-- `lib/services/` — integrações nativas e serviços externos;
-- `lib/state/` — estado global da aplicação;
-- `supabase/` — schema SQL para o banco;
-- `test/` — testes automatizados.
-
-## Requisitos
-
-- Flutter SDK;
-- Android Studio ou VS Code com extensão Flutter;
-- emulador Android ou dispositivo físico;
-- projeto Supabase configurado;
-- backend com URL HTTPS válida.
-
-## Configuração do App
-
-Para desenvolvimento local, o app pode receber as variáveis abaixo em tempo de build:
-
-- `ORACLE_API_BASE_URL`
-- `SUPABASE_URL`
-- `SUPABASE_ANON_KEY`
-
-Exemplo:
+## Instalação
 
 ```powershell
-flutter run `
-  --dart-define=ORACLE_API_BASE_URL=https://seu-backend `
-  --dart-define=SUPABASE_URL=https://seu-projeto.supabase.co `
-  --dart-define=SUPABASE_ANON_KEY=sua-chave-publicavel
-```
-
-Para a versão final distribuída aos usuários, o app já foi preparado para usar valores embutidos na build, evitando a necessidade de o usuário executar comandos com `--dart-define`.
-
-## Como Rodar
-
-### Android Emulator
-
-```powershell
+flutter pub get
+flutter analyze --no-pub
+flutter test --no-pub
 flutter run
 ```
 
-### Dispositivo Físico
-
-```powershell
-flutter run --device-id=<seu-dispositivo>
-```
-
-## Build do APK
-
-```powershell
-flutter build apk --release
-```
-
-O artefato final será gerado em:
-
-- `build/app/outputs/flutter-apk/app-release.apk`
-
-## Distribuição
-
-O APK gerado pode ser compartilhado diretamente para testes ou instalação manual em dispositivos Android.
-
 ## Supabase
 
-O schema base do projeto está em:
+O contrato vigente é:
 
-- `supabase/aura_mind_schema.sql`
-
-Esse arquivo define tabelas para:
-
-- perfil e preferências;
-- contatos;
-- dispositivos;
-- notificações;
-- mensagens e sessões;
-- grupos e permissões.
-
-Execute o arquivo no SQL Editor do projeto antes dos testes integrados. O
-proprietário da conta é salvo em `profiles`; somente contas gerenciadas são
-salvas em `group_members`. Essa separação evita proprietários duplicados.
-
-As fotos usam o bucket privado `aura-profile-photos`. O banco mantém
-`avatar_path`, e o app cria URLs assinadas quando carrega o perfil.
-
-## Sessão e Persistência
-
-- o listener do Supabase é a única fonte de login quando o serviço está configurado;
-- eventos transitórios sem sessão não encerram a conta;
-- carregamentos simultâneos da mesma sessão são consolidados;
-- caches antigos são migrados pelo e-mail para o UUID do Supabase;
-- a gravação automática fica suspensa enquanto a conta está sendo hidratada.
-
-## Mídia
-
-Áudios diretos usam o player nativo. Resultados do YouTube usam um player
-persistente mantido no nível raiz do aplicativo, permitindo continuar a música
-ao navegar entre Início, Mensagens, Dispositivos e Mais. A tela Mídia mostra a
-capa e os controles, sem transformar a experiência principal em uma tela de
-vídeo.
-
-## Testes
-
-```powershell
-flutter test
+```text
+profiles
+|- id
+|- email
+|- full_name
+|- avatar_url
+|- avatar_path
+`- updated_at
 ```
 
-## Qualidade
+Não utilize `profiles.name`: essa coluna não existe no projeto compartilhado
+com o site.
 
-```powershell
-flutter analyze
+### Storage
+
+| Conteúdo | Bucket | Caminho |
+|---|---|---|
+| perfil principal | `avatars` público | `users/<uid>/profile/avatar-<timestamp>.<ext>` |
+| membro gerenciado | `aura-profile-photos` privado | `<owner>/managed/<id>/avatar.<ext>` |
+| grupo | `aura-profile-photos` privado | `<owner>/groups/<id>/avatar.<ext>` |
+
+Migration:
+
+```text
+supabase/migrations/20260619_profile_storage_alignment.sql
 ```
 
-## Release Notes
+O app só substitui a foto mostrada depois de confirmar upload e `upsert` no
+Supabase. A imagem anterior é removida apenas após a confirmação.
 
-### 1.0.1+2
+## Áudio em Background
 
-- corrigida a duplicação do proprietário após o login;
-- preservados dados criados com o identificador local antigo;
-- corrigida a persistência da foto do perfil principal;
-- proprietário removido da coleção de membros gerenciados;
-- player do YouTube mantido entre as telas;
-- validação do ID de vídeo e recuperação única de `InvalidParam`;
-- 21 testes automatizados aprovados;
-- APK release validado com aproximadamente 64,4 MB.
+O aplicativo usa:
 
-## Contribuição
+- `just_audio` para reprodução;
+- `audio_service` para notificação, tela bloqueada e botões de mídia;
+- `audio_session` para coordenar o foco de áudio.
 
-1. Crie uma branch para a sua feature.
-2. Faça commits claros.
-3. Execute testes e análise.
-4. Abra um pull request com descrição do impacto.
+O backend deve retornar:
+
+```json
+{
+  "music": {
+    "audio_url": "https://backend/api/music/audio/<video_id>",
+    "video_id": "xxxxxxxxxxx",
+    "youtube_url": "https://www.youtube.com/watch?v=xxxxxxxxxxx",
+    "title": "Faixa",
+    "artist": "Artista",
+    "thumbnail_url": "https://..."
+  }
+}
+```
+
+`audio_url` é a fonte interna. `youtube_url` serve somente para abrir o YouTube
+externamente.
+
+## Android
+
+O Manifest declara o foreground service de mídia e o `MainActivity` herda de
+`AudioServiceActivity`. O MethodChannel de telefonia continua registrado no
+mesmo arquivo Kotlin.
+
+Permissões importantes:
+
+- `POST_NOTIFICATIONS`;
+- `FOREGROUND_SERVICE`;
+- `FOREGROUND_SERVICE_MEDIA_PLAYBACK`;
+- `WAKE_LOCK`.
+
+## Build
+
+```powershell
+flutter build apk --release --no-pub
+```
+
+Saída:
+
+```text
+build/app/outputs/flutter-apk/app-release.apk
+```
+
+## Checklist Manual
+
+- entrar, fechar o processo e abrir novamente;
+- trocar foto e confirmar no site;
+- iniciar música e navegar por todas as abas;
+- bloquear o aparelho e usar os controles de mídia;
+- testar próxima, anterior, pause, seek e stop;
+- testar Bluetooth, EcoMind, alarmes e voz.
+- testar Wi-Fi 2,4 GHz no EcoMind/ESP32 e comandos de lâmpada via Home Assistant.
+
+<img width="100%" src="https://capsule-render.vercel.app/api?type=waving&height=110&color=0:00ffff,35:4b0082,70:111a3a,100:050816&section=footer"/>

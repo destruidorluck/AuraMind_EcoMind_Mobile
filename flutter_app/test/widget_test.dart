@@ -11,6 +11,9 @@ import 'package:flutter_app/core/network/api_client.dart';
 import 'package:flutter_app/core/storage/local_storage.dart';
 import 'package:flutter_app/core/theme/aura_theme.dart';
 import 'package:flutter_app/features/app_data/app_data_repository.dart';
+import 'package:flutter_app/features/devices/models/wifi_network.dart';
+import 'package:flutter_app/features/devices/services/wifi_scan_service.dart';
+import 'package:flutter_app/features/light/controllers/light_controller.dart';
 import 'package:flutter_app/features/music/music_repository.dart';
 import 'package:flutter_app/features/shared/model_codecs.dart';
 import 'package:flutter_app/models/aura_models.dart';
@@ -40,6 +43,42 @@ void main() {
       'previous',
     );
     expect(MusicRepository.actionFromPayload({'action': 'stop'}), 'stop');
+  });
+
+  test('music next sends exclude_video_ids without auth', () async {
+    SharedPreferences.setMockInitialValues({});
+    final storage = await LocalStorage.create();
+    final api = ApiClient(
+      baseUrl: 'https://example.ngrok-free.dev',
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/api/music/next');
+        expect(request.headers['authorization'], isNull);
+        expect(request.headers['ngrok-skip-browser-warning'], 'true');
+        final body = jsonDecode(request.body) as Map<String, dynamic>;
+        expect(body['exclude_video_ids'], ['video-1', 'video-2']);
+        return http.Response(
+          jsonEncode({
+            'success': true,
+            'music': {
+              'title': 'Jazz novo',
+              'artist': 'Aura',
+              'video_id': 'video-3',
+              'youtube_url': 'https://www.youtube.com/watch?v=video-3',
+            },
+          }),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+
+    final result = await MusicRepository(api, storage).next(
+      'local-user',
+      excludeVideoIds: const ['video-1', 'video-2', 'video-1', ''],
+    );
+
+    expect(result.success, isTrue);
+    expect(result.data?.videoId, 'video-3');
   });
 
   test('Aura chat sends the current music context', () async {
@@ -420,6 +459,173 @@ void main() {
     controller.dispose();
   });
 
+  test('device codec preserves advanced light payload fields', () {
+    final device = AuraDevice(
+      id: 'light-1',
+      name: 'Smart Lampada Wi-Fi',
+      room: 'Sala',
+      status: 'Desligado',
+      active: false,
+      type: AuraDeviceType.light,
+      homeAssistantEntityId: 'light.sala_smart_lampada',
+      lightMode: 'color',
+      colorTemperatureKelvin: 3200,
+      colorSaturation: 64,
+      effectId: 'party',
+      musicSyncEnabled: true,
+      groupedLightIds: ['light-2'],
+    );
+
+    final json = ModelCodecs.deviceToJson(device);
+    final decoded = ModelCodecs.deviceFromJson(json);
+
+    expect(decoded.homeAssistantEntityId, 'light.sala_smart_lampada');
+    expect(decoded.lightMode, 'color');
+    expect(decoded.colorTemperatureKelvin, 3200);
+    expect(decoded.colorSaturation, 64);
+    expect(decoded.effectId, 'party');
+    expect(decoded.musicSyncEnabled, isTrue);
+    expect(decoded.groupedLightIds, ['light-2']);
+  });
+
+  test('Wi-Fi networks prioritize 2.4 GHz and keep 5 GHz disabled', () {
+    const service = WifiScanService();
+    final sorted = service.sortCompatible([
+      const WifiNetwork(ssid: 'Casa_5G', frequencyMhz: 5180, rssi: -40),
+      const WifiNetwork(ssid: 'Casa_2.4GHz', frequencyMhz: 2437, rssi: -70),
+      const WifiNetwork(ssid: 'De_Lupaa2,4GHz', rssi: -55),
+      const WifiNetwork(ssid: 'Rede manual', rssi: -50),
+    ]);
+
+    expect(sorted.first.ssid, 'Casa_2.4GHz');
+    expect(sorted[1].ssid, 'De_Lupaa2,4GHz');
+    expect(sorted.last.ssid, 'Casa_5G');
+    expect(sorted.last.canProvision, isFalse);
+    expect(sorted.last.toAuraNetworkItem().available, isFalse);
+  });
+
+  test('network codec preserves Wi-Fi scan metadata', () {
+    final network = AuraNetworkItem(
+      id: 'aa:bb:cc',
+      name: 'Casa_2.4GHz',
+      type: 'Wi-Fi',
+      signal: '-45 dBm',
+      available: true,
+      connected: true,
+      bssid: 'aa:bb:cc',
+      frequencyMhz: 2437,
+      rssi: -45,
+      isSecure: true,
+    );
+
+    final decoded = ModelCodecs.networkFromJson(
+      ModelCodecs.networkToJson(network),
+    );
+
+    expect(decoded.bssid, 'aa:bb:cc');
+    expect(decoded.frequencyMhz, 2437);
+    expect(decoded.rssi, -45);
+    expect(decoded.isSecure, isTrue);
+    expect(decoded.connected, isTrue);
+  });
+
+  test('light controller clamps brightness and updates hue color', () {
+    final controller = LightController(colorHex: 0xFFFFFFFF, brightness: 120);
+
+    expect(controller.brightness, 100);
+    controller.setBrightness(-1);
+    expect(controller.brightness, 0);
+
+    controller.setHue(210);
+    expect(controller.hue, 210);
+    expect(HSVColor.fromColor(controller.selectedColor).hue.round(), 210);
+    controller.dispose();
+  });
+
+  test('light control sends backend smart-home contract', () async {
+    final requestedBodies = <Map<String, dynamic>>[];
+    final api = ApiClient(
+      baseUrl: 'https://example.ngrok-free.dev',
+      httpClient: MockClient((request) async {
+        expect(request.url.path, '/api/smart-home/lights/control');
+        requestedBodies.add(jsonDecode(request.body) as Map<String, dynamic>);
+        return http.Response(
+          jsonEncode({'success': true, 'mode': 'home_assistant'}),
+          200,
+          headers: {'content-type': 'application/json'},
+        );
+      }),
+    );
+    final controller = AuraController(apiClient: api);
+    controller.devices.add(
+      AuraDevice(
+        id: 'light-1',
+        name: 'Smart Lampada Wi-Fi',
+        room: 'Sala',
+        status: 'Desligado',
+        active: false,
+        type: AuraDeviceType.light,
+        homeAssistantEntityId: 'light.sala_smart_lampada',
+      ),
+    );
+
+    final result = await controller.controlLightDevice(
+      'light-1',
+      action: 'turn_on',
+      intensity: 82,
+      colorHex: 0xFFFF1717,
+      lightMode: 'color',
+    );
+
+    expect(result, 'Controle enviado ao Home Assistant.');
+    expect(controller.devices.single.active, isTrue);
+    expect(requestedBodies.single['entity_id'], 'light.sala_smart_lampada');
+    expect(requestedBodies.single['brightness_pct'], 82);
+    expect(requestedBodies.single['rgb_color'], [255, 23, 23]);
+    expect(requestedBodies.single['mode'], 'color');
+    controller.dispose();
+  });
+
+  testWidgets('light settings render PLW-style tabs and warning', (
+    tester,
+  ) async {
+    final controller = AuraController()
+      ..isLoggedIn = true
+      ..route = AuraRoute.deviceConfigEcho;
+    controller.devices.add(
+      AuraDevice(
+        id: 'light-1',
+        name: 'Smart Lampada Wi-Fi',
+        room: 'Sala',
+        status: 'Ligado',
+        active: true,
+        type: AuraDeviceType.light,
+        value: 70,
+      ),
+    );
+    controller.selectedDeviceId = 'light-1';
+
+    await tester.pumpWidget(
+      AuraScope(
+        controller: controller,
+        child: MaterialApp(
+          theme: auraDarkTheme,
+          home: const Scaffold(
+            body: AuraRouteView(route: AuraRoute.deviceConfigEcho),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Branco'), findsOneWidget);
+    expect(find.text('Cores'), findsOneWidget);
+    expect(find.text('Efeitos'), findsOneWidget);
+    expect(find.text('Musica'), findsOneWidget);
+    expect(find.textContaining('2,4 GHz'), findsWidgets);
+    controller.dispose();
+  });
+
   testWidgets('delete confirmation keeps list when canceled', (tester) async {
     final controller = AuraController()
       ..isLoggedIn = true
@@ -506,6 +712,7 @@ void main() {
 
   test('EcoMind BLE encoder frames long JSON under 20 byte writes', () {
     final frames = AuraBleService.encodeCommandForEcoMind({
+      'type': 'wifi_connect',
       'cmd': 'wifi_connect',
       'ssid': 'De_Lupaa2,4GHz',
       'password': 'senha-grande-para-testar-o-frame',
@@ -522,6 +729,7 @@ void main() {
         .map((frame) => frame.substring(frame.indexOf(':') + 1))
         .join();
     final decoded = jsonDecode(utf8.decode(base64Decode(encoded)));
+    expect(decoded['type'], 'wifi_connect');
     expect(decoded['cmd'], 'wifi_connect');
     expect(decoded['ssid'], 'De_Lupaa2,4GHz');
   });
@@ -632,6 +840,7 @@ void main() {
         ..currentMedia = AuraMedia(
           title: 'Best Relaxing Jazz Classics',
           artist: 'Jazz Compilation 2025',
+          audioUrl: 'https://example.test/audio.mp3',
           imageUrl: '',
           isPlaying: true,
           videoId: 'dQw4w9WgXcQ',
@@ -659,7 +868,6 @@ void main() {
             theme: auraDarkTheme,
             home: AuraPersistentMediaPlayer(
               controller: controller,
-              enableYoutubePlayer: false,
               child: Scaffold(body: AuraRouteView(route: route)),
             ),
           ),
@@ -669,9 +877,95 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('Best Relaxing Jazz Classics'), findsOneWidget);
+      expect(find.byType(Dismissible), findsOneWidget);
+      expect(find.byIcon(Icons.close_rounded), findsNothing);
       await tester.pumpWidget(const SizedBox.shrink());
       controller.dispose();
     }
+  });
+
+  testWidgets('mini player closes by swipe only after confirmation', (
+    tester,
+  ) async {
+    final controller = AuraController()
+      ..isLoggedIn = true
+      ..route = AuraRoute.home
+      ..currentMedia = AuraMedia(
+        title: 'Jazz tocavel',
+        artist: 'Aura',
+        audioUrl: 'https://example.test/audio.mp3',
+        imageUrl: '',
+        isPlaying: true,
+        videoId: 'video-123',
+        youtubeUrl: 'https://www.youtube.com/watch?v=video-123',
+      );
+
+    await tester.pumpWidget(
+      AuraScope(
+        controller: controller,
+        child: MaterialApp(
+          theme: auraDarkTheme,
+          home: AuraPersistentMediaPlayer(
+            controller: controller,
+            child: const Scaffold(body: SizedBox.expand()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Fechar player'), findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pumpAndSettle();
+    expect(find.text('Jazz tocavel'), findsOneWidget);
+    expect(controller.currentMedia.hasPlayableAudio, isTrue);
+
+    await tester.drag(find.byType(Dismissible), const Offset(-500, 0));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Fechar'));
+    await tester.pumpAndSettle();
+
+    expect(controller.currentMedia.hasAnyMedia, isFalse);
+    expect(find.text('Jazz tocavel'), findsNothing);
+    controller.dispose();
+  });
+
+  testWidgets('youtube-only media does not open persistent mini player', (
+    tester,
+  ) async {
+    final controller = AuraController()
+      ..isLoggedIn = true
+      ..route = AuraRoute.home
+      ..currentMedia = AuraMedia(
+        title: 'Best Relaxing Jazz Classics',
+        artist: 'Jazz Compilation 2025',
+        imageUrl: '',
+        isPlaying: false,
+        videoId: 'dQw4w9WgXcQ',
+        youtubeUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
+      );
+
+    await tester.pumpWidget(
+      AuraScope(
+        controller: controller,
+        child: MaterialApp(
+          theme: auraDarkTheme,
+          home: AuraPersistentMediaPlayer(
+            controller: controller,
+            child: const Scaffold(body: SizedBox.expand()),
+          ),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.text('Best Relaxing Jazz Classics'), findsNothing);
+    expect(find.byType(Dismissible), findsNothing);
+    controller.dispose();
   });
 
   testWidgets('support feedback legal and permissions routes render', (

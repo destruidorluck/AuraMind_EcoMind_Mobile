@@ -41,6 +41,10 @@ def ticks_diff(new, old):
 
 DEVICE_NAME = "Eco Mind"
 BACKEND_HEALTH_URL = "https://unlimited-sharpness-fondue.ngrok-free.dev/api/health"
+BACKEND_HEADERS = {
+    "ngrok-skip-browser-warning": "true",
+    "User-Agent": "EcoMind-C6/1.0",
+}
 
 LED_PIN = 8
 LED_COUNT = 1
@@ -387,6 +391,22 @@ def wifi_connect(ssid, password):
     return {"type": "wifi_connect_result", "success": False, "ssid": ssid, "message": "timeout"}
 
 
+def http_get(url, headers=None):
+    if requests is None:
+        return None
+    try:
+        return requests.get(url, headers=headers or {})
+    except TypeError:
+        return requests.get(url)
+
+
+def wifi_rssi():
+    try:
+        return wlan.status("rssi")
+    except Exception:
+        return None
+
+
 def backend_health():
     show_state("backend")
     if requests is None:
@@ -395,6 +415,7 @@ def backend_health():
             "type": "backend_health_result",
             "success": False,
             "message": "urequests_unavailable",
+            "url": BACKEND_HEALTH_URL,
         }
     if not wlan.isconnected():
         show_state("error")
@@ -402,12 +423,21 @@ def backend_health():
             "type": "backend_health_result",
             "success": False,
             "message": "wifi_not_connected",
+            "url": BACKEND_HEALTH_URL,
         }
+    response = None
     try:
-        response = requests.get(BACKEND_HEALTH_URL)
+        response = http_get(BACKEND_HEALTH_URL, headers=BACKEND_HEADERS)
+        if response is None:
+            show_state("error")
+            return {
+                "type": "backend_health_result",
+                "success": False,
+                "message": "no_response",
+                "url": BACKEND_HEALTH_URL,
+            }
         status = response.status_code
         body = response.text[:160]
-        response.close()
         ok = 200 <= status < 300
         show_state("success" if ok else "error")
         return {
@@ -415,6 +445,7 @@ def backend_health():
             "success": ok,
             "status": status,
             "body": body,
+            "url": BACKEND_HEALTH_URL,
         }
     except Exception as exc:
         show_state("error")
@@ -422,19 +453,30 @@ def backend_health():
             "type": "backend_health_result",
             "success": False,
             "message": str(exc),
+            "url": BACKEND_HEALTH_URL,
         }
+    finally:
+        if response is not None:
+            try:
+                response.close()
+            except Exception:
+                pass
 
 
 def status_payload():
     wifi = {"connected": wlan.isconnected()}
     if wlan.isconnected():
         wifi["ip"] = wlan.ifconfig()[0]
+        rssi = wifi_rssi()
+        if rssi is not None:
+            wifi["rssi"] = rssi
     return {
         "type": "status",
         "device": DEVICE_NAME,
         "state": current_state,
         "brightness": int(brightness * 100),
         "wifi": wifi,
+        "backend_url": BACKEND_HEALTH_URL,
         "freq_mhz": machine.freq() / 1_000_000,
     }
 
