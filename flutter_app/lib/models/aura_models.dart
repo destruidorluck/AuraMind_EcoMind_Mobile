@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum AuraDeviceType {
   light,
@@ -183,18 +184,18 @@ class AuraDevice {
 
   IconData get icon {
     return switch (type) {
-      AuraDeviceType.light => Icons.lightbulb_outline_rounded,
-      AuraDeviceType.tv => Icons.tv_rounded,
-      AuraDeviceType.speaker => Icons.speaker_rounded,
-      AuraDeviceType.ac => Icons.thermostat_rounded,
-      AuraDeviceType.plug => Icons.power_rounded,
-      AuraDeviceType.camera => Icons.videocam_rounded,
-      AuraDeviceType.lock => Icons.lock_rounded,
-      AuraDeviceType.sensor => Icons.sensors_rounded,
-      AuraDeviceType.curtain => Icons.curtains_rounded,
-      AuraDeviceType.vacuum => Icons.cleaning_services_rounded,
-      AuraDeviceType.thermostat => Icons.device_thermostat_rounded,
-      AuraDeviceType.hub => Icons.hub_rounded,
+      AuraDeviceType.light => LucideIcons.lightbulb,
+      AuraDeviceType.tv => LucideIcons.tv,
+      AuraDeviceType.speaker => LucideIcons.speaker,
+      AuraDeviceType.ac => LucideIcons.thermometer,
+      AuraDeviceType.plug => LucideIcons.plug,
+      AuraDeviceType.camera => LucideIcons.video,
+      AuraDeviceType.lock => LucideIcons.lock,
+      AuraDeviceType.sensor => LucideIcons.radio,
+      AuraDeviceType.curtain => LucideIcons.blinds,
+      AuraDeviceType.vacuum => LucideIcons.brushCleaning,
+      AuraDeviceType.thermostat => LucideIcons.thermometer,
+      AuraDeviceType.hub => LucideIcons.network,
     };
   }
 

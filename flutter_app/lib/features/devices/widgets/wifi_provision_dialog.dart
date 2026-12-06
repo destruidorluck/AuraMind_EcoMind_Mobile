@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/theme/aura_colors.dart';
 import '../models/wifi_network.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WifiProvisionDialog extends StatefulWidget {
   const WifiProvisionDialog({
@@ -96,8 +97,8 @@ class _WifiProvisionDialogState extends State<WifiProvisionDialog> {
                       setState(() => _showPassword = !_showPassword),
                   icon: Icon(
                     _showPassword
-                        ? Icons.visibility_off_rounded
-                        : Icons.visibility_rounded,
+                        ? LucideIcons.eyeOff
+                        : LucideIcons.eye,
                   ),
                 ),
               ),
@@ -131,7 +132,7 @@ class _TwoGhzDialogNotice extends StatelessWidget {
     return const Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(Icons.wifi_rounded, color: AuraColors.cyan400),
+        Icon(LucideIcons.wifi, color: AuraColors.cyan400),
         SizedBox(width: 10),
         Expanded(
           child: Text(

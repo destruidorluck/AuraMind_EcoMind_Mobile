@@ -469,12 +469,39 @@ class AuraPlatformService {
     await _stopSystemRingtoneSafe();
   }
 
-  static Future<void> playVoiceBytes(Uint8List bytes) async {
+  // A voz da Aura pede foco de audio temporario com "duck": a musica abaixa o
+  // volume enquanto a Aura fala e volta sozinha. Com o foco padrao (permanente),
+  // o player de musica entendia que outro app assumiu o audio e pausava de vez.
+  static final AudioContext _voiceAudioContext = AudioContext(
+    android: const AudioContextAndroid(
+      audioFocus: AndroidAudioFocus.gainTransientMayDuck,
+      // "media" usa o volume de midia; "assistant" saia mudo em alguns Samsung.
+      usageType: AndroidUsageType.media,
+      contentType: AndroidContentType.speech,
+    ),
+    iOS: AudioContextIOS(
+      category: AVAudioSessionCategory.playback,
+      options: const {AVAudioSessionOptions.duckOthers},
+    ),
+  );
+
+  /// Toca a voz e so retorna quando a fala termina (ou apos [timeout]).
+  static Future<void> playVoiceBytes(
+    Uint8List bytes, {
+    Duration timeout = const Duration(seconds: 90),
+  }) async {
     if (bytes.isEmpty) return;
     try {
       final player = _activeVoicePlayer;
       await player.stop();
+      try {
+        await player.setAudioContext(_voiceAudioContext);
+      } catch (_) {
+        // Se o aparelho recusar o contexto, toca com o padrao mesmo assim.
+      }
+      final finished = player.onPlayerComplete.first;
       await player.play(BytesSource(bytes));
+      await finished.timeout(timeout, onTimeout: () {});
     } catch (_) {
       // TTS is optional; text remains visible even if audio playback fails.
     }

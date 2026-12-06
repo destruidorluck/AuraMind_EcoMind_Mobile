@@ -8,6 +8,7 @@ import '../../widgets/aura_adaptive_frame.dart';
 import '../../widgets/aura_animated_light.dart';
 import '../../widgets/aura_primary_button.dart';
 import '../../widgets/aura_text_field.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 typedef AuraLoginCallback =
     void Function({String email, String provider, String name});
@@ -229,8 +230,8 @@ class _LoginScreenState extends State<LoginScreen> {
                             setState(() => _showPassword = !_showPassword),
                         icon: Icon(
                           _showPassword
-                              ? Icons.visibility_off_rounded
-                              : Icons.visibility_rounded,
+                              ? LucideIcons.eyeOff
+                              : LucideIcons.eye,
                         ),
                       ),
                     ),

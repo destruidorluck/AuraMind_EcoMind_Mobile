@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../core/theme/aura_colors.dart';
 import '../state/aura_controller.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AuraAnimatedLight extends StatefulWidget {
   const AuraAnimatedLight({
@@ -76,7 +77,7 @@ class _AuraAnimatedLightState extends State<AuraAnimatedLight>
                   fit: BoxFit.contain,
                   errorBuilder: (context, error, stackTrace) {
                     return const Icon(
-                      Icons.auto_awesome_rounded,
+                      LucideIcons.sparkles,
                       color: AuraColors.cyan400,
                       size: 58,
                     );

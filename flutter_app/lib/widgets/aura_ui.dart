@@ -4,6 +4,7 @@ import '../core/theme/aura_colors.dart';
 import '../core/theme/aura_radii.dart';
 import '../core/theme/aura_spacing.dart';
 import '../models/aura_models.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AuraSection extends StatelessWidget {
   const AuraSection({
@@ -248,7 +249,7 @@ class AuraListTile extends StatelessWidget {
             ),
             trailing ??
                 Icon(
-                  Icons.chevron_right_rounded,
+                  LucideIcons.chevronRight,
                   color: isDark ? AuraColors.zinc500 : const Color(0xFF94A3B8),
                 ),
           ],
@@ -273,7 +274,7 @@ class AuraContactCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AuraListTile(
-      icon: Icons.phone_rounded,
+      icon: LucideIcons.phone,
       title: contact.name,
       subtitle: subtitle ?? '${contact.type} • ${contact.time}',
       onTap: onTap,
@@ -397,7 +398,7 @@ class AuraDeviceCard extends StatelessWidget {
                     child: Padding(
                       padding: EdgeInsets.all(4),
                       child: Icon(
-                        Icons.settings_rounded,
+                        LucideIcons.settings,
                         color: isDark ? AuraColors.zinc500 : const Color(0xFF64748B),
                         size: 18,
                       ),
@@ -449,7 +450,7 @@ class AuraMediaCard extends StatelessWidget {
                     height: 132,
                     color: AuraColors.zinc800,
                     child: const Icon(
-                      Icons.play_circle_fill_rounded,
+                      LucideIcons.circlePlay,
                       color: AuraColors.cyan400,
                     ),
                   );

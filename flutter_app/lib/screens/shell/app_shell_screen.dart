@@ -14,6 +14,7 @@ import '../../state/aura_controller.dart';
 import '../../widgets/aura_centered_phone_frame.dart';
 import '../../widgets/aura_persistent_media_player.dart';
 import '../views/aura_views.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AppShellScreen extends StatelessWidget {
   const AppShellScreen({super.key});
@@ -66,7 +67,15 @@ class _MobileLayout extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = MediaQuery.sizeOf(context).height < 560;
-    final bottomPadding = compact ? 74.0 : 104.0;
+    // Quando o mini player esta visivel, reserva o espaco dele para nao
+    // cobrir botoes, listas nem o campo do chat escrito.
+    final miniVisible = AuraPersistentMediaPlayer.isMiniVisible(
+      controller,
+      context,
+    );
+    final bottomPadding =
+        (compact ? 74.0 : 104.0) +
+        (miniVisible ? AuraPersistentMediaPlayer.miniPlayerReservedHeight : 0);
     return AuraCenteredPhoneFrame(
       child: SafeArea(
         child: Stack(
@@ -109,8 +118,8 @@ class _MobileLayout extends StatelessWidget {
                       'Alerta',
 
                   icon: controller.ringingAlarm != null
-                      ? Icons.alarm_rounded
-                      : Icons.timer_rounded,
+                      ? LucideIcons.alarmClock
+                      : LucideIcons.timer,
 
                   onStop: controller.ringingAlarm != null
                       ? controller.stopRingingAlarm
@@ -124,7 +133,9 @@ class _MobileLayout extends StatelessWidget {
             if (!compact && !_hideFloatingMic(controller.route))
               Positioned(
                 right: 16,
-                bottom: 92,
+                bottom: miniVisible
+                    ? 104 + AuraPersistentMediaPlayer.miniPlayerReservedHeight
+                    : 92,
 
                 child: _FloatingMicButton(listening: controller.isListening),
               ),
@@ -260,8 +271,8 @@ class _TabletLayout extends StatelessWidget {
                     'Alerta',
 
                 icon: controller.ringingAlarm != null
-                    ? Icons.alarm_rounded
-                    : Icons.timer_rounded,
+                    ? LucideIcons.alarmClock
+                    : LucideIcons.timer,
 
                 onStop: controller.ringingAlarm != null
                     ? controller.stopRingingAlarm
@@ -382,8 +393,8 @@ class _DesktopLayout extends StatelessWidget {
                     'Alerta',
 
                 icon: controller.ringingAlarm != null
-                    ? Icons.alarm_rounded
-                    : Icons.timer_rounded,
+                    ? LucideIcons.alarmClock
+                    : LucideIcons.timer,
 
                 onStop: controller.ringingAlarm != null
                     ? controller.stopRingingAlarm
@@ -424,31 +435,31 @@ class _SidebarNav extends StatelessWidget {
         children: [
           _SidebarNavItem(
             route: AuraRoute.home,
-            icon: Icons.home_rounded,
+            icon: LucideIcons.house,
             label: context.tr('home'),
           ),
           const SizedBox(height: 12),
           _SidebarNavItem(
             route: AuraRoute.communicate,
-            icon: Icons.message_rounded,
+            icon: LucideIcons.messageSquare,
             label: context.tr('communicate'),
           ),
           const SizedBox(height: 12),
           _SidebarNavItem(
             route: AuraRoute.play,
-            icon: Icons.play_circle_filled_rounded,
+            icon: LucideIcons.circlePlay,
             label: context.tr('play'),
           ),
           const SizedBox(height: 12),
           _SidebarNavItem(
             route: AuraRoute.devices,
-            icon: Icons.grid_view_rounded,
+            icon: LucideIcons.layoutGrid,
             label: context.tr('devices'),
           ),
           const SizedBox(height: 12),
           _SidebarNavItem(
             route: AuraRoute.more,
-            icon: Icons.menu_rounded,
+            icon: LucideIcons.menu,
             label: context.tr('more'),
           ),
         ],
@@ -721,7 +732,7 @@ class _RingingOverlay extends StatelessWidget {
                     Expanded(
                       child: OutlinedButton.icon(
                         onPressed: onSnooze,
-                        icon: const Icon(Icons.snooze_rounded),
+                        icon: const Icon(LucideIcons.alarmClockOff),
                         label: const Text('Soneca'),
                       ),
                     ),
@@ -730,7 +741,7 @@ class _RingingOverlay extends StatelessWidget {
                   Expanded(
                     child: FilledButton.icon(
                       onPressed: onStop,
-                      icon: const Icon(Icons.stop_rounded),
+                      icon: const Icon(LucideIcons.square),
                       label: const Text('Parar'),
                     ),
                   ),
@@ -824,7 +835,7 @@ class _ShellHeader extends StatelessWidget {
           const SizedBox(width: 14),
           if (controller.doNotDisturb) ...[
             const Icon(
-              Icons.do_not_disturb_on_rounded,
+              LucideIcons.circleMinus,
               color: AuraColors.cyan400,
               size: 20,
             ),
@@ -846,7 +857,7 @@ class _ShellHeader extends StatelessWidget {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   const Icon(
-                    Icons.water_drop_rounded,
+                    LucideIcons.droplet,
                     size: 11,
                     color: AuraColors.cyan400,
                   ),
@@ -928,7 +939,7 @@ class _FloatingMicButton extends StatelessWidget {
 
       foregroundColor: foregroundColor,
 
-      child: const Icon(Icons.mic_rounded),
+      child: const Icon(LucideIcons.mic),
     );
   }
 }
@@ -964,31 +975,31 @@ class _BottomNav extends StatelessWidget {
         children: [
           _NavItem(
             route: AuraRoute.home,
-            icon: Icons.home_rounded,
+            icon: LucideIcons.house,
             label: context.tr('home'),
           ),
 
           _NavItem(
             route: AuraRoute.communicate,
-            icon: Icons.message_rounded,
+            icon: LucideIcons.messageSquare,
             label: context.tr('communicate'),
           ),
 
           _NavItem(
             route: AuraRoute.play,
-            icon: Icons.play_circle_filled_rounded,
+            icon: LucideIcons.circlePlay,
             label: context.tr('play'),
           ),
 
           _NavItem(
             route: AuraRoute.devices,
-            icon: Icons.grid_view_rounded,
+            icon: LucideIcons.layoutGrid,
             label: context.tr('devices'),
           ),
 
           _NavItem(
             route: AuraRoute.more,
-            icon: Icons.menu_rounded,
+            icon: LucideIcons.menu,
             label: context.tr('more'),
           ),
         ],

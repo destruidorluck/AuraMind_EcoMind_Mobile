@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../core/theme/aura_colors.dart';
 import '../../widgets/aura_animated_light.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class SplashScreen extends StatelessWidget {
   const SplashScreen({
@@ -52,7 +53,7 @@ class SplashScreen extends StatelessWidget {
                 if (!isError) const CircularProgressIndicator(strokeWidth: 2),
                 if (isError)
                   const Icon(
-                    Icons.warning_amber_rounded,
+                    LucideIcons.triangleAlert,
                     color: Color(0xFFF59E0B),
                     size: 36,
                   ),
@@ -74,7 +75,7 @@ class SplashScreen extends StatelessWidget {
                   const SizedBox(height: 20),
                   FilledButton.icon(
                     onPressed: onRetry,
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: const Icon(LucideIcons.refreshCw),
                     label: const Text('Tentar novamente'),
                   ),
                 ],

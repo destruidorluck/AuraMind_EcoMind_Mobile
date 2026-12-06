@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../core/theme/aura_colors.dart';
+import 'aura_backdrop.dart';
 
 class AuraAdaptiveFrame extends StatelessWidget {
   const AuraAdaptiveFrame({super.key, required this.child});
@@ -46,7 +47,7 @@ class AuraAdaptiveFrame extends StatelessWidget {
                   child: DecoratedBox(
                     decoration: BoxDecoration(
                       color: Theme.of(context).brightness == Brightness.dark
-                          ? AuraColors.zinc950
+                          ? AuraColors.background
                           : Colors.white.withValues(alpha: 0.97),
                       border: Border.all(
                         color: Theme.of(context).brightness == Brightness.dark
@@ -66,7 +67,7 @@ class AuraAdaptiveFrame extends StatelessWidget {
                     ),
                     child: ClipRRect(
                       borderRadius: BorderRadius.circular(isPhone ? 0 : 28),
-                      child: SizedBox.expand(child: child),
+                      child: SizedBox.expand(child: AuraBackdrop(child: child)),
                     ),
                   ),
                 ),

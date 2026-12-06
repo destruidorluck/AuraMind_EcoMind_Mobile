@@ -62,6 +62,8 @@ class AuraMusicPlayerService {
 
   Stream<AuraMusicPlayerSnapshot> get snapshots => _snapshots.stream;
 
+  bool get isPlaying => _handler.player.playing;
+
   void configureRemoteControls({
     required Future<void> Function() onNext,
     required Future<void> Function() onPrevious,
@@ -108,6 +110,24 @@ class AuraMusicPlayerService {
 class _AuraMusicAudioHandler extends BaseAudioHandler with SeekHandler {
   _AuraMusicAudioHandler() {
     player.playbackEventStream.map(_transformEvent).pipe(playbackState);
+    // Igual ao site: quando a musica termina, toca a proxima automaticamente.
+    player.processingStateStream.listen((state) {
+      if (state == ProcessingState.completed) _autoAdvance();
+    });
+  }
+
+  bool _advancing = false;
+
+  Future<void> _autoAdvance() async {
+    if (_advancing) return;
+    _advancing = true;
+    try {
+      await skipToNext();
+    } catch (_) {
+      // Sem proxima musica: o player apenas fica parado no fim.
+    } finally {
+      _advancing = false;
+    }
   }
 
   static const Map<String, String> _backendAudioHeaders = {

@@ -6,6 +6,7 @@ import '../core/constants/app_route.dart';
 import '../core/theme/aura_colors.dart';
 import '../core/theme/aura_radii.dart';
 import '../state/aura_controller.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class AuraPersistentMediaControls {
   AuraPersistentMediaControls({
@@ -51,6 +52,19 @@ class AuraPersistentMediaPlayer extends StatefulWidget {
 
   final AuraController controller;
   final Widget child;
+
+  /// Altura do mini player + espaco ate o conteudo. As telas usam isso para
+  /// reservar espaco embaixo e o mini player nao cobrir botoes nem o chat.
+  static const double miniPlayerReservedHeight = 76;
+
+  /// O mini player aparece quando ha musica, fora da aba Midia e com o
+  /// teclado fechado (ao digitar no chat ele some para liberar a tela).
+  static bool isMiniVisible(AuraController controller, BuildContext context) {
+    final keyboardOpen = MediaQuery.viewInsetsOf(context).bottom > 0;
+    return controller.currentMedia.hasPlayableAudio &&
+        controller.route.mainRoute != AuraRoute.play &&
+        !keyboardOpen;
+  }
 
   @override
   State<AuraPersistentMediaPlayer> createState() =>
@@ -102,8 +116,10 @@ class _AuraPersistentMediaPlayerState extends State<AuraPersistentMediaPlayer> {
   Widget build(BuildContext context) {
     final media = widget.controller.currentMedia;
     final isMobile = MediaQuery.sizeOf(context).width < 720;
-    final isMediaRoute = widget.controller.route.mainRoute == AuraRoute.play;
-    final showMini = media.hasPlayableAudio && !isMediaRoute;
+    final showMini = AuraPersistentMediaPlayer.isMiniVisible(
+      widget.controller,
+      context,
+    );
 
     return AuraMediaPlayerScope(
       controls: _controls,
@@ -164,7 +180,7 @@ class _MiniDismissBackground extends StatelessWidget {
         borderRadius: BorderRadius.circular(AuraRadii.lg),
         border: Border.all(color: AuraColors.purple400.withValues(alpha: 0.38)),
       ),
-      child: const Icon(Icons.stop_rounded, color: AuraColors.white),
+      child: const Icon(LucideIcons.square, color: AuraColors.white),
     );
   }
 }
@@ -265,8 +281,13 @@ class _MiniMediaPlayer extends StatelessWidget {
                 icon: Icon(
                   playing ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 ),
+                iconSize: 30,
                 color: AuraColors.white,
                 tooltip: playing ? 'Pausar' : 'Reproduzir',
+                style: IconButton.styleFrom(
+                  backgroundColor: AuraColors.white.withValues(alpha: 0.16),
+                  fixedSize: const Size.square(44),
+                ),
               ),
             ],
           ),
@@ -292,7 +313,7 @@ class _MiniArtwork extends StatelessWidget {
     if (source.isEmpty) {
       return const ColoredBox(
         color: AuraColors.zinc900,
-        child: Icon(Icons.music_note_rounded, color: AuraColors.white),
+        child: Icon(LucideIcons.music, color: AuraColors.white),
       );
     }
     return Image.network(
@@ -300,7 +321,7 @@ class _MiniArtwork extends StatelessWidget {
       fit: BoxFit.cover,
       errorBuilder: (_, _, _) => const ColoredBox(
         color: AuraColors.zinc900,
-        child: Icon(Icons.music_note_rounded, color: AuraColors.white),
+        child: Icon(LucideIcons.music, color: AuraColors.white),
       ),
     );
   }

@@ -29,6 +29,7 @@ import '../services/aura_music_player_service.dart';
 import '../services/aura_notification_service.dart';
 import '../services/aura_platform_service.dart';
 import '../services/aura_storage_service.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 enum AppInitStage {
   checkingSession,
@@ -322,7 +323,7 @@ class AuraController extends ChangeNotifier {
       id: 'spotify',
       title: 'Spotify',
       subtitle: 'Música e podcasts',
-      icon: Icons.music_note_rounded,
+      icon: LucideIcons.music,
       color: const Color(0xFF22C55E),
       connectUrl: 'https://accounts.spotify.com/',
     ),
@@ -330,7 +331,7 @@ class AuraController extends ChangeNotifier {
       id: 'youtube-music',
       title: 'YouTube Music',
       subtitle: 'Playlists, clipes e recomendações',
-      icon: Icons.play_circle_fill_rounded,
+      icon: LucideIcons.circlePlay,
       color: const Color(0xFFEF4444),
       connectUrl: 'https://music.youtube.com/',
     ),
@@ -338,7 +339,7 @@ class AuraController extends ChangeNotifier {
       id: 'apple-music',
       title: 'Apple Music',
       subtitle: 'Biblioteca e rádios',
-      icon: Icons.library_music_rounded,
+      icon: LucideIcons.listMusic,
       color: const Color(0xFFFB7185),
       connectUrl: 'https://music.apple.com/',
     ),
@@ -346,7 +347,7 @@ class AuraController extends ChangeNotifier {
       id: 'ifood',
       title: 'iFood',
       subtitle: 'Pedidos por voz',
-      icon: Icons.restaurant_rounded,
+      icon: LucideIcons.utensils,
       color: const Color(0xFFF97316),
       connectUrl: 'https://www.ifood.com.br/',
     ),
@@ -354,7 +355,7 @@ class AuraController extends ChangeNotifier {
       id: 'smartthings',
       title: 'SmartThings',
       subtitle: 'Casa conectada',
-      icon: Icons.hub_rounded,
+      icon: LucideIcons.network,
       color: const Color(0xFF3B82F6),
       connectUrl: 'https://account.smartthings.com/',
     ),
@@ -362,7 +363,7 @@ class AuraController extends ChangeNotifier {
       id: 'home-assistant',
       title: 'Home Assistant',
       subtitle: 'Automação local avançada',
-      icon: Icons.home_work_rounded,
+      icon: LucideIcons.building2,
       color: const Color(0xFF38BDF8),
       connectUrl: 'https://www.home-assistant.io/integrations/',
     ),
@@ -370,7 +371,7 @@ class AuraController extends ChangeNotifier {
       id: 'philips-hue',
       title: 'Philips Hue',
       subtitle: 'Luzes, cenas e cores',
-      icon: Icons.lightbulb_rounded,
+      icon: LucideIcons.lightbulb,
       color: const Color(0xFFFACC15),
       connectUrl: 'https://account.meethue.com/',
     ),
@@ -378,7 +379,7 @@ class AuraController extends ChangeNotifier {
       id: 'xbox',
       title: 'Xbox Cloud Gaming',
       subtitle: 'Jogos e controle por voz',
-      icon: Icons.sports_esports_rounded,
+      icon: LucideIcons.gamepad2,
       color: const Color(0xFF16A34A),
       connectUrl: 'https://www.xbox.com/play',
     ),
@@ -386,7 +387,7 @@ class AuraController extends ChangeNotifier {
       id: 'geforce-now',
       title: 'GeForce NOW',
       subtitle: 'Jogos em nuvem',
-      icon: Icons.gamepad_rounded,
+      icon: LucideIcons.gamepad2,
       color: const Color(0xFF84CC16),
       connectUrl: 'https://play.geforcenow.com/',
     ),
@@ -4090,7 +4091,15 @@ class AuraController extends ChangeNotifier {
         body: {'text': text, 'locale': lang, 'provider': 'gemini'},
         auth: false,
       );
+      // A musica pode ter comecado enquanto a voz era gerada (ex.: "tocar jazz").
+      final musicWasPlaying = _musicPlayer.isPlaying;
       await AuraPlatformService.playVoiceBytes(bytes);
+      // Garantia: se a fala pausou a musica, retoma ao terminar.
+      if (musicWasPlaying &&
+          !_musicPlayer.isPlaying &&
+          currentMedia.audioUrl.trim().isNotEmpty) {
+        await resumeMusicPlayback();
+      }
     } catch (error) {
       final message = error is AppError
           ? 'Nao consegui tocar a resposta em voz: ${error.message}'

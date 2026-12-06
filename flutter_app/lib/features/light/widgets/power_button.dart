@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class PowerButton extends StatelessWidget {
   const PowerButton({
@@ -37,7 +38,7 @@ class PowerButton extends StatelessWidget {
         onPressed: onPressed,
         iconSize: 58,
         color: active ? const Color(0xFF062B36) : Colors.white,
-        icon: const Icon(Icons.power_settings_new_rounded),
+        icon: const Icon(LucideIcons.power),
       ),
     );
   }

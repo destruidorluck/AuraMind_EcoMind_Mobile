@@ -20,10 +20,12 @@ import '../../services/aura_platform_service.dart';
 import '../../state/aura_controller.dart';
 import '../../state/aura_scope.dart';
 import '../../widgets/aura_animated_light.dart';
+import '../../widgets/aura_media_buttons.dart';
 import '../../widgets/aura_primary_button.dart';
 import '../../widgets/aura_persistent_media_player.dart';
 import '../../widgets/aura_text_field.dart';
 import '../../widgets/aura_ui.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 ImageProvider? _imageProvider(String? value) {
   final path = value?.trim() ?? '';
@@ -243,7 +245,7 @@ class HomeView extends StatelessWidget {
               const SizedBox(height: 14),
               if (homeDevices.isEmpty)
                 _EmptyState(
-                  icon: Icons.add_home_work_rounded,
+                  icon: LucideIcons.housePlus,
                   title: 'Sua casa ainda está vazia',
                   subtitle:
                       'Adicione lâmpadas, TVs, sensores, hubs Zigbee e outros aparelhos para começar.',
@@ -310,7 +312,7 @@ class _SectionHeader extends StatelessWidget {
         if (action != null)
           TextButton.icon(
             onPressed: onTap,
-            icon: const Icon(Icons.chevron_right_rounded, size: 18),
+            icon: const Icon(LucideIcons.chevronRight, size: 18),
             label: Text(action!),
             style: TextButton.styleFrom(foregroundColor: AuraColors.cyan400),
           ),
@@ -369,7 +371,7 @@ class _EmptyState extends StatelessWidget {
           const SizedBox(height: 16),
           FilledButton.icon(
             onPressed: onTap,
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(LucideIcons.plus),
             label: Text(action),
           ),
         ],
@@ -396,7 +398,7 @@ class _InlineErrorBanner extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline_rounded, color: Color(0xFFFCA5A5)),
+          const Icon(LucideIcons.circleAlert, color: Color(0xFFFCA5A5)),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -411,7 +413,7 @@ class _InlineErrorBanner extends StatelessWidget {
             IconButton(
               tooltip: 'Fechar',
               onPressed: onClose,
-              icon: const Icon(Icons.close_rounded),
+              icon: const Icon(LucideIcons.x),
               color: AuraColors.white,
             ),
         ],
@@ -634,8 +636,8 @@ class _CurrentMediaCard extends StatelessWidget {
                   controls?.toggle() ?? Future.sync(controller.togglePlay),
               icon: Icon(
                 media.isPlaying
-                    ? Icons.pause_rounded
-                    : Icons.play_arrow_rounded,
+                    ? LucideIcons.pause
+                    : LucideIcons.play,
                 color: AuraColors.white,
               ),
               style: IconButton.styleFrom(
@@ -671,7 +673,7 @@ class _NetworkSquare extends StatelessWidget {
           color: isDark ? AuraColors.zinc800 : const Color(0xFFEFF6FF),
           borderRadius: BorderRadius.circular(radius),
         ),
-        child: const Icon(Icons.music_note_rounded, color: AuraColors.cyan400),
+        child: const Icon(LucideIcons.music, color: AuraColors.cyan400),
       );
     }
     return ClipRRect(
@@ -687,7 +689,7 @@ class _NetworkSquare extends StatelessWidget {
             height: size,
             color: isDark ? AuraColors.zinc800 : const Color(0xFFEFF6FF),
             child: const Icon(
-              Icons.music_note_rounded,
+              LucideIcons.music,
               color: AuraColors.cyan400,
             ),
           );
@@ -726,7 +728,7 @@ class _HomeLocationViewState extends State<HomeLocationView> {
       return _ScrollPage(
         children: [
           _EmptyState(
-            icon: Icons.history_toggle_off_rounded,
+            icon: LucideIcons.clockFading,
             title: 'Sem atividades ainda',
             subtitle:
                 'Quando voce conectar aparelhos, skills ou contatos, o historico aparece aqui.',
@@ -763,7 +765,7 @@ class _HomeLocationViewState extends State<HomeLocationView> {
                   app.currentTemp = result.temperature;
                   app.setLocation(result.location);
                 },
-                icon: const Icon(Icons.my_location_rounded),
+                icon: const Icon(LucideIcons.locateFixed),
                 label: const Text('Usar local atual'),
               ),
             ],
@@ -903,12 +905,12 @@ class _AuraAskViewState extends State<AuraAskView> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
             child: AuraListTile(
-              icon: Icons.image_search_rounded,
+              icon: LucideIcons.imageUp,
               title: _pickedImage!,
               subtitle: 'Imagem pronta para pesquisa',
               trailing: IconButton(
                 onPressed: () => setState(() => _pickedImage = null),
-                icon: const Icon(Icons.close_rounded),
+                icon: const Icon(LucideIcons.x),
               ),
             ),
           ),
@@ -926,7 +928,7 @@ class _AuraAskViewState extends State<AuraAskView> {
 
                   setState(() => _pickedImage = image);
                 },
-                icon: const Icon(Icons.image_search_rounded),
+                icon: const Icon(LucideIcons.imageUp),
               ),
 
               const SizedBox(width: 8),
@@ -946,14 +948,14 @@ class _AuraAskViewState extends State<AuraAskView> {
               IconButton.filledTonal(
                 tooltip: recording ? 'Parar gravacao' : 'Gravar voz',
                 onPressed: voiceBusy ? null : app.toggleListening,
-                icon: Icon(recording ? Icons.stop_rounded : Icons.mic_rounded),
+                icon: Icon(recording ? LucideIcons.square : LucideIcons.mic),
               ),
 
               const SizedBox(width: 8),
 
               IconButton.filled(
                 onPressed: _sendAura,
-                icon: const Icon(Icons.send_rounded),
+                icon: const Icon(LucideIcons.send),
               ),
             ],
           ),
@@ -1004,7 +1006,7 @@ class _CommunicateViewState extends State<CommunicateView> {
                 SizedBox(
                   width: itemWidth,
                   child: AuraActionIcon(
-                    icon: Icons.phone_rounded,
+                    icon: LucideIcons.phone,
                     label: 'Ligar',
                     color: const Color(0xFF4ADE80),
                     onTap: () => app.go(AuraRoute.communicateCall),
@@ -1013,7 +1015,7 @@ class _CommunicateViewState extends State<CommunicateView> {
                 SizedBox(
                   width: itemWidth,
                   child: AuraActionIcon(
-                    icon: Icons.message_rounded,
+                    icon: LucideIcons.messageSquare,
                     label: 'Mensagem',
                     color: const Color(0xFF60A5FA),
                     onTap: () => app.go(AuraRoute.communicateMessage),
@@ -1022,7 +1024,7 @@ class _CommunicateViewState extends State<CommunicateView> {
                 SizedBox(
                   width: itemWidth,
                   child: AuraActionIcon(
-                    icon: Icons.settings_input_antenna_rounded,
+                    icon: LucideIcons.radioTower,
                     label: 'Drop In',
                     color: const Color(0xFFC084FC),
                     onTap: () => app.go(AuraRoute.communicateDropIn),
@@ -1031,7 +1033,7 @@ class _CommunicateViewState extends State<CommunicateView> {
                 SizedBox(
                   width: itemWidth,
                   child: AuraActionIcon(
-                    icon: Icons.notifications_rounded,
+                    icon: LucideIcons.bell,
                     label: 'Avisos',
                     color: const Color(0xFFFBBF24),
                     onTap: () => app.go(AuraRoute.communicateAnnouncements),
@@ -1051,7 +1053,7 @@ class _CommunicateViewState extends State<CommunicateView> {
               constraints: const BoxConstraints(minWidth: 150, maxWidth: 240),
               child: OutlinedButton.icon(
                 onPressed: () => app.go(AuraRoute.communicateAddContact),
-                icon: const Icon(Icons.person_add_rounded),
+                icon: const Icon(LucideIcons.userPlus),
                 label: const Text('Novo contato'),
               ),
             ),
@@ -1059,7 +1061,7 @@ class _CommunicateViewState extends State<CommunicateView> {
               constraints: const BoxConstraints(minWidth: 150, maxWidth: 240),
               child: OutlinedButton.icon(
                 onPressed: app.importPhoneContacts,
-                icon: const Icon(Icons.contacts_rounded),
+                icon: const Icon(LucideIcons.contactRound),
                 label: const Text('Importar'),
               ),
             ),
@@ -1070,7 +1072,7 @@ class _CommunicateViewState extends State<CommunicateView> {
           width: double.infinity,
           child: OutlinedButton.icon(
             onPressed: () => app.go(AuraRoute.communicateAddGroup),
-            icon: const Icon(Icons.group_add_rounded),
+            icon: const Icon(LucideIcons.userPlus),
             label: const Text('Criar novo grupo'),
           ),
         ),
@@ -1115,7 +1117,7 @@ class _CommunicateViewState extends State<CommunicateView> {
                   trailing: IconButton(
                     tooltip: 'Configurações do grupo',
                     onPressed: () => app.openGroupSettings(group),
-                    icon: const Icon(Icons.settings_rounded),
+                    icon: const Icon(LucideIcons.settings),
                   ),
                   onTap: () => app.startGroupChat(group),
                 ),
@@ -1128,7 +1130,7 @@ class _CommunicateViewState extends State<CommunicateView> {
         const _ListTitle('Contatos salvos'),
         if (filteredContacts.isEmpty)
           _EmptyState(
-            icon: Icons.contacts_rounded,
+            icon: LucideIcons.contactRound,
             title: app.contacts.isEmpty
                 ? 'Nenhum contato ainda'
                 : 'Nenhum contato encontrado',
@@ -1223,7 +1225,7 @@ class _ContactPickerViewState extends State<ContactPickerView> {
         const SizedBox(height: 16),
         if (filteredContacts.isEmpty)
           _EmptyState(
-            icon: Icons.contacts_rounded,
+            icon: LucideIcons.contactRound,
             title: app.contacts.isEmpty
                 ? 'Nenhum contato disponivel'
                 : 'Nenhum contato encontrado',
@@ -1323,7 +1325,7 @@ class _ChatViewState extends State<ChatView> {
                 : '${group.memberIds.length} membro(s)',
             style: const TextStyle(color: AuraColors.cyan400),
           ),
-          trailing: const Icon(Icons.settings_rounded),
+          trailing: const Icon(LucideIcons.settings),
           onTap: group == null
               ? () => app.go(AuraRoute.communicateEditContact)
               : () => app.openGroupSettings(group),
@@ -1382,7 +1384,7 @@ class _ChatViewState extends State<ChatView> {
               const SizedBox(width: 8),
               IconButton.filled(
                 onPressed: () => _send(app),
-                icon: const Icon(Icons.send_rounded),
+                icon: const Icon(LucideIcons.send),
               ),
             ],
           ),
@@ -1413,12 +1415,12 @@ class DropInView extends StatelessWidget {
           mainAxisSpacing: 14,
           children: [
             _DeviceShortcut(
-              icon: Icons.speaker_rounded,
+              icon: LucideIcons.speaker,
               title: 'Aura Echo Quarto',
               onTap: () => app.startCall('Drop In: Aura Echo Quarto'),
             ),
             _DeviceShortcut(
-              icon: Icons.tv_rounded,
+              icon: LucideIcons.tv,
               title: 'Aura Show Cozinha',
               onTap: () => app.startCall('Drop In: Aura Show Cozinha'),
             ),
@@ -1490,7 +1492,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
           child: Column(
             children: [
               Icon(
-                recording ? Icons.mic_rounded : Icons.campaign_rounded,
+                recording ? LucideIcons.mic : LucideIcons.megaphone,
                 color: recording
                     ? const Color(0xFFEF4444)
                     : const Color(0xFFFBBF24),
@@ -1525,7 +1527,7 @@ class _AnnouncementsViewState extends State<AnnouncementsView> {
                               });
                             },
                       icon: Icon(
-                        recording ? Icons.stop_rounded : Icons.mic_rounded,
+                        recording ? LucideIcons.square : LucideIcons.mic,
                       ),
                       label: Text(
                         uploading
@@ -1582,7 +1584,7 @@ class _CallingViewState extends State<CallingView> {
                 radius: 54,
                 backgroundColor: AuraColors.zinc800,
                 child: Icon(
-                  Icons.person_rounded,
+                  LucideIcons.user,
                   color: AuraColors.zinc400,
                   size: 52,
                 ),
@@ -1607,21 +1609,21 @@ class _CallingViewState extends State<CallingView> {
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   _RoundCallButton(
-                    icon: muted ? Icons.mic_off_rounded : Icons.mic_rounded,
+                    icon: muted ? LucideIcons.micOff : LucideIcons.mic,
                     active: muted,
                     onTap: () => setState(() => muted = !muted),
                   ),
                   const SizedBox(width: 24),
                   _RoundCallButton(
-                    icon: Icons.call_end_rounded,
+                    icon: LucideIcons.phoneOff,
                     danger: true,
                     onTap: () => app.endActiveCall(),
                   ),
                   const SizedBox(width: 24),
                   _RoundCallButton(
                     icon: video
-                        ? Icons.videocam_rounded
-                        : Icons.videocam_off_rounded,
+                        ? LucideIcons.video
+                        : LucideIcons.videoOff,
                     active: video,
                     onTap: () => setState(() => video = !video),
                   ),
@@ -1713,7 +1715,7 @@ class _ContactFormViewState extends State<ContactFormView> {
           const SizedBox(height: 8),
           TextButton.icon(
             onPressed: () => app.updateContactPhoto(app.selectedContactId),
-            icon: const Icon(Icons.photo_camera_rounded),
+            icon: const Icon(LucideIcons.camera),
             label: const Text('Trocar foto'),
           ),
           const SizedBox(height: 20),
@@ -1890,7 +1892,7 @@ class _GroupFormViewState extends State<GroupFormView> {
                   : FileImage(File(imagePath)),
               child: imagePath.isEmpty
                   ? const Icon(
-                      Icons.add_photo_alternate_rounded,
+                      LucideIcons.imagePlus,
                       color: AuraColors.purple400,
                       size: 34,
                     )
@@ -1981,7 +1983,7 @@ class _GroupSettingsViewState extends State<GroupSettingsView> {
       return _ScrollPage(
         children: [
           _EmptyState(
-            icon: Icons.groups_rounded,
+            icon: LucideIcons.usersRound,
             title: 'Grupo não encontrado',
             subtitle: 'Volte para a lista e selecione outro grupo.',
             action: 'Voltar aos grupos',
@@ -2010,7 +2012,7 @@ class _GroupSettingsViewState extends State<GroupSettingsView> {
         if (canManage)
           TextButton.icon(
             onPressed: () => app.updateSelectedGroup(pickPhoto: true),
-            icon: const Icon(Icons.photo_camera_rounded),
+            icon: const Icon(LucideIcons.camera),
             label: const Text('Trocar foto do grupo'),
           ),
         const SizedBox(height: 16),
@@ -2096,7 +2098,7 @@ class _GroupSettingsViewState extends State<GroupSettingsView> {
               if (!context.mounted || !confirmed) return;
               await app.deleteGroup(group.id);
             },
-            icon: const Icon(Icons.delete_rounded),
+            icon: const Icon(LucideIcons.trash2),
             label: const Text('Excluir grupo'),
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFFEF4444),
@@ -2227,32 +2229,22 @@ class _MediaViewState extends State<MediaView> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  IconButton.filledTonal(
+                  AuraMediaSkipButton(
+                    icon: Icons.skip_previous_rounded,
+                    tooltip: 'Anterior',
                     onPressed: app.playPreviousMusic,
-                    icon: const Icon(Icons.skip_previous_rounded),
-                    iconSize: 32,
                   ),
-                  const SizedBox(width: 18),
-                  IconButton.filled(
+                  const SizedBox(width: 28),
+                  AuraMediaPlayButton(
+                    playing: media.isPlaying,
                     onPressed: () =>
                         controls?.toggle() ?? Future.sync(app.togglePlay),
-                    icon: Icon(
-                      media.isPlaying
-                          ? Icons.pause_rounded
-                          : Icons.play_arrow_rounded,
-                    ),
-                    iconSize: 38,
-                    style: IconButton.styleFrom(
-                      backgroundColor: AuraColors.white,
-                      foregroundColor: AuraColors.black,
-                      fixedSize: const Size(68, 68),
-                    ),
                   ),
-                  const SizedBox(width: 18),
-                  IconButton.filledTonal(
+                  const SizedBox(width: 28),
+                  AuraMediaSkipButton(
+                    icon: Icons.skip_next_rounded,
+                    tooltip: 'Proxima',
                     onPressed: app.playNextMusic,
-                    icon: const Icon(Icons.skip_next_rounded),
-                    iconSize: 32,
                   ),
                 ],
               ),
@@ -2263,7 +2255,7 @@ class _MediaViewState extends State<MediaView> {
                     Uri.parse(media.youtubeUrl),
                     mode: LaunchMode.externalApplication,
                   ),
-                  icon: const Icon(Icons.open_in_new_rounded),
+                  icon: const Icon(LucideIcons.externalLink),
                   label: const Text('Abrir no YouTube'),
                 ),
               ],
@@ -2435,18 +2427,18 @@ class _DevicesViewState extends State<DevicesView> {
           alignment: Alignment.centerRight,
           child: FilledButton.icon(
             onPressed: () => app.go(AuraRoute.moreConfigDeviceAdd),
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(LucideIcons.plus),
             label: const Text('Novo dispositivo'),
           ),
         ),
         const SizedBox(height: 14),
         AuraListTile(
-          icon: Icons.memory_rounded,
+          icon: LucideIcons.memoryStick,
           title: 'Conecte-se com sua EcoMind',
           subtitle:
               '${app.esp32BleStatus}. Use Bluetooth e Wi-Fi em um fluxo guiado.',
           color: AuraColors.purple400,
-          trailing: const Icon(Icons.chevron_right_rounded),
+          trailing: const Icon(LucideIcons.chevronRight),
           onTap: () => app.go(AuraRoute.moreConfigBluetooth),
         ),
         const SizedBox(height: 14),
@@ -2473,7 +2465,7 @@ class _DevicesViewState extends State<DevicesView> {
         const SizedBox(height: 18),
         if (devices.isEmpty)
           _EmptyState(
-            icon: Icons.devices_other_rounded,
+            icon: LucideIcons.monitorSmartphone,
             title: 'Nenhum aparelho conectado',
             subtitle:
                 'Conecte por Wi-Fi, Bluetooth ou Zigbee e configure cada aparelho do seu jeito.',
@@ -2587,8 +2579,8 @@ class MoreView extends StatelessWidget {
       children: [
         AuraListTile(
           icon: app.doNotDisturb
-              ? Icons.do_not_disturb_on_rounded
-              : Icons.notifications_active_rounded,
+              ? LucideIcons.circleMinus
+              : LucideIcons.bellRing,
           title: app.doNotDisturb
               ? 'Nao Perturbe ativo'
               : 'Notificacoes ativas',
@@ -2599,50 +2591,50 @@ class MoreView extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.list_alt_rounded,
+          icon: LucideIcons.clipboardList,
           title: 'Listas e Notas',
           onTap: () => app.go(AuraRoute.moreLists),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.alarm_rounded,
+          icon: LucideIcons.alarmClock,
           title: 'Alarmes e Timers',
           onTap: () => app.go(AuraRoute.moreAlarms),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.calendar_month_rounded,
+          icon: LucideIcons.calendarDays,
           title: 'Calendário',
           onTap: () => app.go(AuraRoute.moreCalendar),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.extension_rounded,
+          icon: LucideIcons.puzzle,
           title: 'Skills e Jogos',
           onTap: () => app.go(AuraRoute.moreSkills),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.settings_rounded,
+          icon: LucideIcons.settings,
           title: 'Configurações',
           onTap: () => app.go(AuraRoute.moreConfig),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.notifications_rounded,
+          icon: LucideIcons.bell,
           title: 'Atividades',
           onTap: () => app.go(AuraRoute.moreActivities),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.support_agent_rounded,
+          icon: LucideIcons.headset,
           title: 'Suporte',
           subtitle: 'Ajuda, termos, privacidade e contato',
           onTap: () => app.go(AuraRoute.moreSupport),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.star_rate_rounded,
+          icon: LucideIcons.star,
           title: 'Avaliar Aura Mind',
           subtitle: 'Enviar opiniao para melhorar o app',
           onTap: () => app.go(AuraRoute.moreFeedback),
@@ -2667,7 +2659,7 @@ class _SwipeDeleteBackground extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.delete_rounded, color: AuraColors.white),
+          const Icon(LucideIcons.trash2, color: AuraColors.white),
           const SizedBox(width: 6),
           Text(
             'Excluir',
@@ -2761,7 +2753,7 @@ Future<void> _showDeviceInfoSheet(BuildContext context, AuraDevice device) {
   ].join('\n');
   return _showInfoSheet(
     context,
-    icon: Icons.info_rounded,
+    icon: LucideIcons.info,
     title: 'Informações do aparelho',
     body: details,
   );
@@ -2823,7 +2815,7 @@ class _ListsAndNotesViewState extends State<ListsAndNotesView> {
             const SizedBox(width: 8),
             IconButton.filled(
               onPressed: () => _submit(app, showingLists),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(LucideIcons.plus),
             ),
           ],
         ),
@@ -2848,7 +2840,7 @@ class _ListsAndNotesViewState extends State<ListsAndNotesView> {
                         ),
                         onDismissed: (_) => app.deleteList(list.id),
                         child: AuraListTile(
-                          icon: Icons.checklist_rounded,
+                          icon: LucideIcons.listChecks,
                           title: list.title,
                           subtitle: '${list.items.length} itens',
                           onTap: () => app.selectList(list.id),
@@ -2873,7 +2865,7 @@ class _ListsAndNotesViewState extends State<ListsAndNotesView> {
                         ),
                         onDismissed: (_) => app.deleteNote(note.id),
                         child: AuraListTile(
-                          icon: Icons.sticky_note_2_rounded,
+                          icon: LucideIcons.stickyNote,
                           title: note.title,
                           subtitle: note.preview,
                           color: const Color(0xFFFACC15),
@@ -2964,7 +2956,7 @@ class _ListItemsViewState extends State<ListItemsView> {
             const SizedBox(width: 8),
             IconButton.filled(
               onPressed: () => _addItem(app),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(LucideIcons.plus),
             ),
           ],
         ),
@@ -3128,7 +3120,7 @@ class _CalendarViewState extends State<CalendarView> {
                 children: [
                   IconButton(
                     onPressed: app.previousCalendarMonth,
-                    icon: const Icon(Icons.chevron_left_rounded),
+                    icon: const Icon(LucideIcons.chevronLeft),
                   ),
                   Expanded(
                     child: Text(
@@ -3143,7 +3135,7 @@ class _CalendarViewState extends State<CalendarView> {
                   ),
                   IconButton(
                     onPressed: app.nextCalendarMonth,
-                    icon: const Icon(Icons.chevron_right_rounded),
+                    icon: const Icon(LucideIcons.chevronRight),
                   ),
                 ],
               ),
@@ -3307,7 +3299,7 @@ class _CalendarViewState extends State<CalendarView> {
                           onDismissed: (_) =>
                               app.deleteReminder(selected, item.id),
                           child: AuraListTile(
-                            icon: Icons.event_rounded,
+                            icon: LucideIcons.calendar,
                             title: item.text,
                             subtitle: _reminderSubtitle(item),
                             onTap: () => app.selectReminder(selected, item),
@@ -3333,7 +3325,7 @@ class _CalendarViewState extends State<CalendarView> {
                   const SizedBox(width: 8),
                   IconButton.filled(
                     onPressed: () => _addReminder(app),
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const Icon(LucideIcons.plus),
                   ),
                 ],
               ),
@@ -3466,14 +3458,14 @@ class _ReminderEditViewState extends State<ReminderEditView> {
         ),
         const SizedBox(height: 16),
         _FullWidthToggleTile(
-          icon: Icons.notifications_active_rounded,
+          icon: LucideIcons.bellRing,
           title: 'Lembrete ativo',
           value: active,
           onChanged: (value) => setState(() => active = value),
         ),
         const SizedBox(height: 16),
         AuraListTile(
-          icon: Icons.calendar_month_rounded,
+          icon: LucideIcons.calendarDays,
           title: '${date.day}/${date.month}/${date.year}',
           subtitle: 'Tocar para trocar a data',
           onTap: () async {
@@ -3514,7 +3506,7 @@ class _ReminderEditViewState extends State<ReminderEditView> {
                   if (!context.mounted || !confirmed) return;
                   app.deleteReminder(date, app.selectedReminder!.id);
                 },
-          icon: const Icon(Icons.delete_rounded),
+          icon: const Icon(LucideIcons.trash2),
           label: const Text('Excluir Lembrete'),
           style: OutlinedButton.styleFrom(
             foregroundColor: const Color(0xFFEF4444),
@@ -3578,7 +3570,7 @@ class AlarmsView extends StatelessWidget {
             alignment: Alignment.centerRight,
             child: IconButton.filled(
               onPressed: () => app.go(AuraRoute.moreAlarmNew),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(LucideIcons.plus),
             ),
           ),
           const SizedBox(height: 6),
@@ -3609,7 +3601,7 @@ class _AlarmList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (app.alarms.isEmpty) {
       return _EmptyState(
-        icon: Icons.alarm_add_rounded,
+        icon: LucideIcons.alarmClockPlus,
         title: 'Nenhum alarme ainda',
         subtitle: 'Crie seu primeiro alarme com nome, dias e som.',
         action: 'Criar alarme',
@@ -3634,7 +3626,7 @@ class _AlarmList extends StatelessWidget {
               ),
               onDismissed: (_) => app.deleteAlarm(alarm.id),
               child: AuraListTile(
-                icon: Icons.alarm_rounded,
+                icon: LucideIcons.alarmClock,
                 title: alarm.time,
                 subtitle: '${alarm.label} • ${_nextAlarmLabel(alarm)}',
                 trailing: AuraSwitch(
@@ -3672,7 +3664,7 @@ class _TimerList extends StatelessWidget {
   Widget build(BuildContext context) {
     if (app.timers.isEmpty) {
       return _EmptyState(
-        icon: Icons.timer_outlined,
+        icon: LucideIcons.timer,
         title: 'Nenhum timer criado',
         subtitle: 'Adicione timers com presets, som e duracao personalizada.',
         action: 'Criar timer',
@@ -3730,7 +3722,7 @@ class _TimerList extends StatelessWidget {
                       Expanded(
                         child: FilledButton.icon(
                           onPressed: () => app.toggleTimer(activeTimer!.id),
-                          icon: const Icon(Icons.pause_rounded),
+                          icon: const Icon(LucideIcons.pause),
                           label: Text(context.tr('pause')),
                         ),
                       ),
@@ -3739,7 +3731,7 @@ class _TimerList extends StatelessWidget {
                         child: OutlinedButton.icon(
                           // CORREÇÃO: Adicionado o operador '!' para garantir a não-nulidade na closure
                           onPressed: () => app.resetTimer(activeTimer!.id),
-                          icon: const Icon(Icons.restart_alt_rounded),
+                          icon: const Icon(LucideIcons.rotateCcw),
                           label: Text(context.tr('reset')),
                         ),
                       ),
@@ -3763,8 +3755,8 @@ class _TimerList extends StatelessWidget {
               onDismissed: (_) => app.deleteTimer(timer.id),
               child: AuraListTile(
                 icon: timer.active
-                    ? Icons.pause_circle_rounded
-                    : Icons.play_circle_fill_rounded,
+                    ? LucideIcons.circlePause
+                    : LucideIcons.circlePlay,
                 title: timer.duration,
                 subtitle: _timerSubtitle(timer),
                 trailing: Row(
@@ -3774,8 +3766,8 @@ class _TimerList extends StatelessWidget {
                       onPressed: () => app.toggleTimer(timer.id),
                       icon: Icon(
                         timer.active
-                            ? Icons.pause_rounded
-                            : Icons.play_arrow_rounded,
+                            ? LucideIcons.pause
+                            : LucideIcons.play,
                       ),
                       color: timer.active
                           ? const Color(0xFFF87171)
@@ -3783,7 +3775,7 @@ class _TimerList extends StatelessWidget {
                     ),
                     IconButton(
                       onPressed: () => app.resetTimer(timer.id),
-                      icon: const Icon(Icons.restart_alt_rounded),
+                      icon: const Icon(LucideIcons.rotateCcw),
                       color: AuraColors.zinc400,
                     ),
                   ],
@@ -3864,7 +3856,7 @@ class _StopwatchPanel extends StatelessWidget {
       key: const ValueKey('stopwatch'),
       child: Column(
         children: [
-          const Icon(Icons.timer_rounded, color: AuraColors.cyan400, size: 42),
+          const Icon(LucideIcons.timer, color: AuraColors.cyan400, size: 42),
           const SizedBox(height: 16),
           Text(
             app.stopwatch.displayTime,
@@ -3880,7 +3872,7 @@ class _StopwatchPanel extends StatelessWidget {
               Expanded(
                 child: _ClockActionButton(
                   onPressed: app.resetStopwatch,
-                  icon: Icons.restart_alt_rounded,
+                  icon: LucideIcons.rotateCcw,
                   label: 'Zerar',
                 ),
               ),
@@ -3889,8 +3881,8 @@ class _StopwatchPanel extends StatelessWidget {
                 child: _ClockActionButton(
                   onPressed: app.toggleStopwatch,
                   icon: app.stopwatch.active
-                      ? Icons.pause_rounded
-                      : Icons.play_arrow_rounded,
+                      ? LucideIcons.pause
+                      : LucideIcons.play,
                   label: app.stopwatch.active ? 'Pausar' : 'Iniciar',
                   filled: true,
                 ),
@@ -3899,7 +3891,7 @@ class _StopwatchPanel extends StatelessWidget {
               Expanded(
                 child: _ClockActionButton(
                   onPressed: app.lapStopwatch,
-                  icon: Icons.flag_rounded,
+                  icon: LucideIcons.flag,
                   label: 'Volta',
                 ),
               ),
@@ -3909,7 +3901,7 @@ class _StopwatchPanel extends StatelessWidget {
             const SizedBox(height: 18),
             for (final lap in app.stopwatch.laps.take(5)) ...[
               AuraListTile(
-                icon: Icons.flag_rounded,
+                icon: LucideIcons.flag,
                 title: AuraTimerItem.formatDuration(lap),
                 subtitle: 'Volta registrada',
                 trailing: const SizedBox.shrink(),
@@ -3940,7 +3932,7 @@ class _WorldClockPanel extends StatelessWidget {
           Row(
             children: [
               const Icon(
-                Icons.public_rounded,
+                LucideIcons.globe,
                 color: AuraColors.cyan400,
                 size: 34,
               ),
@@ -3982,8 +3974,8 @@ class _WorldClockPanel extends StatelessWidget {
           for (final clock in app.worldClocks) ...[
             AuraListTile(
               icon: clock.id == selected.id
-                  ? Icons.radio_button_checked_rounded
-                  : Icons.radio_button_off_rounded,
+                  ? LucideIcons.circleDot
+                  : LucideIcons.circle,
               title: clock.city,
               subtitle:
                   '${clock.country} • ${_formatClockTime(_clockTime(clock))}',
@@ -4123,7 +4115,7 @@ class _AlarmFormViewState extends State<AlarmFormView> {
                   '${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}';
               setState(() {});
             },
-            icon: const Icon(Icons.access_time_rounded),
+            icon: const Icon(LucideIcons.clock),
             label: const Text('Escolher horário em 24h'),
           ),
         if (timerMode)
@@ -4239,7 +4231,7 @@ class _AlarmFormViewState extends State<AlarmFormView> {
                 setState(() => ringDurationSeconds = value.round()),
           ),
           _FullWidthToggleTile(
-            icon: Icons.vibration_rounded,
+            icon: LucideIcons.vibrate,
             title: 'Vibrar ao despertar',
             value: vibrate,
             onChanged: (value) => setState(() => vibrate = value),
@@ -4292,7 +4284,7 @@ class _AlarmFormViewState extends State<AlarmFormView> {
               if (!context.mounted || !confirmed) return;
               app.deleteAlarm(app.selectedAlarmId);
             },
-            icon: const Icon(Icons.delete_rounded),
+            icon: const Icon(LucideIcons.trash2),
             label: const Text('Excluir Alarme'),
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFFEF4444),
@@ -4340,25 +4332,25 @@ class ConfigView extends StatelessWidget {
     return _ScrollPage(
       children: [
         AuraListTile(
-          icon: Icons.devices_rounded,
+          icon: LucideIcons.monitorSmartphone,
           title: 'Configurações do Dispositivo',
           onTap: () => app.go(AuraRoute.moreConfigDevice),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.notifications_rounded,
+          icon: LucideIcons.bell,
           title: 'Notificações',
           onTap: () => app.go(AuraRoute.moreConfigNotifications),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.account_circle_rounded,
+          icon: LucideIcons.circleUser,
           title: 'Contas e Perfis',
           onTap: () => app.go(AuraRoute.moreConfigAccounts),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.lock_rounded,
+          icon: LucideIcons.lock,
           title: 'Privacidade da Conta',
           onTap: () => app.go(AuraRoute.profilePrivacy),
         ),
@@ -4376,37 +4368,37 @@ class ConfigDeviceView extends StatelessWidget {
     return _ScrollPage(
       children: [
         AuraListTile(
-          icon: Icons.wifi_rounded,
+          icon: LucideIcons.wifi,
           title: 'Rede Wi-Fi',
           onTap: () => app.go(AuraRoute.moreConfigWifi),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.bluetooth_rounded,
+          icon: LucideIcons.bluetooth,
           title: 'Bluetooth e Zigbee',
           onTap: () => app.go(AuraRoute.moreConfigBluetooth),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.brightness_6_rounded,
+          icon: LucideIcons.sunMoon,
           title: 'Tela e Brilho',
           onTap: () => app.go(AuraRoute.moreConfigDisplay),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.language_rounded,
+          icon: LucideIcons.languages,
           title: 'Idioma da Aura',
           onTap: () => app.go(AuraRoute.moreConfigLanguage),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.settings_input_component_rounded,
+          icon: LucideIcons.cable,
           title: 'Dispositivos',
           onTap: () => app.go(AuraRoute.moreConfigDeviceSettings),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.add_circle_rounded,
+          icon: LucideIcons.circlePlus,
           title: 'Adicionar novo dispositivo',
           onTap: () => app.go(AuraRoute.moreConfigDeviceAdd),
         ),
@@ -4503,7 +4495,7 @@ class _DeviceAddViewState extends State<DeviceAddView> {
         if (type == AuraDeviceType.light) ...[
           const SizedBox(height: 16),
           _FullWidthToggleTile(
-            icon: Icons.palette_rounded,
+            icon: LucideIcons.palette,
             title: 'Tem cores RGB',
             subtitle: 'Mostra paleta de cores nas configuracoes',
             value: supportsColor,
@@ -4511,7 +4503,7 @@ class _DeviceAddViewState extends State<DeviceAddView> {
           ),
           const SizedBox(height: 10),
           _FullWidthToggleTile(
-            icon: Icons.tune_rounded,
+            icon: LucideIcons.slidersHorizontal,
             title: 'Permite dimmer',
             subtitle: 'Mostra controle de intensidade',
             value: supportsDimming,
@@ -4599,11 +4591,11 @@ class _DeviceAddFlowViewState extends State<DeviceAddFlowView> {
     return _ScrollPage(
       children: [
         AuraListTile(
-          icon: Icons.memory_rounded,
+          icon: LucideIcons.memoryStick,
           title: 'Adicionar EcoMind',
           subtitle: 'Hub Aura com Bluetooth, Wi-Fi e luz de status',
           color: AuraColors.purple400,
-          trailing: const Icon(Icons.add_circle_rounded),
+          trailing: const Icon(LucideIcons.circlePlus),
           onTap: () => app.addDevice(
             'EcoMind',
             'Casa inteira',
@@ -4696,7 +4688,7 @@ class _DeviceAddFlowViewState extends State<DeviceAddFlowView> {
         if (type == AuraDeviceType.light) ...[
           const SizedBox(height: 16),
           _FullWidthToggleTile(
-            icon: Icons.palette_rounded,
+            icon: LucideIcons.palette,
             title: 'Tem cores RGB',
             subtitle: 'Mostra paleta de cores nas configuracoes',
             value: supportsColor,
@@ -4704,7 +4696,7 @@ class _DeviceAddFlowViewState extends State<DeviceAddFlowView> {
           ),
           const SizedBox(height: 10),
           _FullWidthToggleTile(
-            icon: Icons.tune_rounded,
+            icon: LucideIcons.slidersHorizontal,
             title: 'Permite dimmer',
             subtitle: 'Mostra controle de intensidade',
             value: supportsDimming,
@@ -4967,14 +4959,14 @@ class DeviceSettingsListView extends StatelessWidget {
           alignment: Alignment.centerRight,
           child: FilledButton.icon(
             onPressed: () => app.go(AuraRoute.moreConfigDeviceAdd),
-            icon: const Icon(Icons.add_rounded),
+            icon: const Icon(LucideIcons.plus),
             label: const Text('Novo'),
           ),
         ),
         const SizedBox(height: 14),
         if (app.devices.isEmpty)
           _EmptyState(
-            icon: Icons.settings_input_component_rounded,
+            icon: LucideIcons.cable,
             title: 'Nenhum dispositivo configurado',
             subtitle: 'A pessoa começa do zero e adiciona apenas o que tiver.',
             action: 'Adicionar dispositivo',
@@ -5006,7 +4998,7 @@ class DeviceConfigView extends StatelessWidget {
       return _ScrollPage(
         children: [
           _EmptyState(
-            icon: Icons.devices_other_rounded,
+            icon: LucideIcons.monitorSmartphone,
             title: 'Nenhum dispositivo selecionado',
             subtitle: 'Adicione um aparelho para abrir as configurações.',
             action: 'Adicionar dispositivo',
@@ -5035,14 +5027,14 @@ class DeviceConfigView extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               _FullWidthToggleTile(
-                icon: Icons.power_settings_new_rounded,
+                icon: LucideIcons.power,
                 title: 'Ligar / Desligar',
                 value: device.active,
                 onChanged: (_) => app.toggleDevice(device.id),
               ),
               const SizedBox(height: 10),
               AuraListTile(
-                icon: Icons.schedule_rounded,
+                icon: LucideIcons.clock,
                 title: 'Rotinas',
                 subtitle: 'Automação diária ativa',
                 onTap: () {
@@ -5052,7 +5044,7 @@ class DeviceConfigView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               AuraListTile(
-                icon: Icons.info_rounded,
+                icon: LucideIcons.info,
                 title: 'Informações',
                 subtitle: 'Firmware atualizado',
                 onTap: () => _showDeviceInfoSheet(context, device),
@@ -5076,7 +5068,7 @@ class DeviceConfigUpgradedView extends StatelessWidget {
       return _ScrollPage(
         children: [
           _EmptyState(
-            icon: Icons.devices_other_rounded,
+            icon: LucideIcons.monitorSmartphone,
             title: 'Nenhum dispositivo selecionado',
             subtitle: 'Adicione um aparelho para personalizar as opções.',
             action: 'Adicionar dispositivo',
@@ -5102,7 +5094,7 @@ class DeviceConfigUpgradedView extends StatelessWidget {
             child: Column(
               children: [
                 AuraListTile(
-                  icon: Icons.info_rounded,
+                  icon: LucideIcons.info,
                   title: 'Informacoes',
                   subtitle: 'Firmware atualizado - conectado ao Aura Mind',
                   onTap: () => _showDeviceInfoSheet(context, device),
@@ -5118,7 +5110,7 @@ class DeviceConfigUpgradedView extends StatelessWidget {
                     if (!context.mounted || !confirmed) return;
                     app.deleteDevice(device.id);
                   },
-                  icon: const Icon(Icons.delete_rounded),
+                  icon: const Icon(LucideIcons.trash2),
                   label: const Text('Excluir dispositivo'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFFEF4444),
@@ -5157,7 +5149,7 @@ class DeviceConfigUpgradedView extends StatelessWidget {
               ),
               const SizedBox(height: 22),
               _FullWidthToggleTile(
-                icon: Icons.power_settings_new_rounded,
+                icon: LucideIcons.power,
                 title: 'Ligar / Desligar',
                 value: device.active,
                 onChanged: (_) => app.toggleDevice(device.id),
@@ -5193,7 +5185,7 @@ class DeviceConfigUpgradedView extends StatelessWidget {
           child: Column(
             children: [
               AuraListTile(
-                icon: Icons.info_rounded,
+                icon: LucideIcons.info,
                 title: 'Informações',
                 subtitle: 'Firmware atualizado • conectado ao Aura Mind',
                 onTap: () => _showDeviceInfoSheet(context, device),
@@ -5209,7 +5201,7 @@ class DeviceConfigUpgradedView extends StatelessWidget {
                   if (!context.mounted || !confirmed) return;
                   app.deleteDevice(device.id);
                 },
-                icon: const Icon(Icons.delete_rounded),
+                icon: const Icon(LucideIcons.trash2),
                 label: const Text('Excluir dispositivo'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFFEF4444),
@@ -5247,7 +5239,7 @@ class _DeviceLightSettings extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         _FullWidthToggleTile(
-          icon: Icons.palette_rounded,
+          icon: LucideIcons.palette,
           title: 'Tem cores RGB',
           value: device.supportsColor,
           onChanged: (value) =>
@@ -5255,7 +5247,7 @@ class _DeviceLightSettings extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.tune_rounded,
+          icon: LucideIcons.slidersHorizontal,
           title: 'Permite controlar intensidade',
           value: device.supportsDimming,
           onChanged: (value) =>
@@ -5264,7 +5256,7 @@ class _DeviceLightSettings extends StatelessWidget {
         if (device.supportsDimming) ...[
           Text('Intensidade padrão: ${device.value ?? 80}%'),
           _LargeSliderTile(
-            icon: Icons.light_mode_rounded,
+            icon: LucideIcons.sun,
             title: 'Intensidade padrao',
             valueText: '${device.value ?? 80}%',
             value: (device.value ?? 80).toDouble(),
@@ -5345,17 +5337,17 @@ class _AuraLampControlSettingsState extends State<_AuraLampControlSettings> {
   ];
 
   static const _effects = [
-    ('night', 'Noite', Icons.nightlight_round, [0xFF050B24, 0xFF0EA5E9]),
-    ('reading', 'Leitura', Icons.menu_book_rounded, [0xFFFFD6A0, 0xFF7C3AED]),
-    ('work', 'Trabalho', Icons.work_rounded, [0xFF334155, 0xFF06B6D4]),
-    ('leisure', 'Lazer', Icons.weekend_rounded, [0xFFFFFFFF, 0xFF60A5FA]),
-    ('soft', 'Suave', Icons.blur_on_rounded, [0xFFFFF7ED, 0xFFE0E7FF]),
-    ('party', 'Festa', Icons.celebration_rounded, [0xFFDB2777, 0xFF2563EB]),
-    ('fun', 'Diversao', Icons.sports_esports_rounded, [0xFFA855F7, 0xFF06B6D4]),
+    ('night', 'Noite', LucideIcons.moon, [0xFF050B24, 0xFF0EA5E9]),
+    ('reading', 'Leitura', LucideIcons.bookOpen, [0xFFFFD6A0, 0xFF7C3AED]),
+    ('work', 'Trabalho', LucideIcons.briefcase, [0xFF334155, 0xFF06B6D4]),
+    ('leisure', 'Lazer', LucideIcons.sofa, [0xFFFFFFFF, 0xFF60A5FA]),
+    ('soft', 'Suave', LucideIcons.sparkle, [0xFFFFF7ED, 0xFFE0E7FF]),
+    ('party', 'Festa', LucideIcons.partyPopper, [0xFFDB2777, 0xFF2563EB]),
+    ('fun', 'Diversao', LucideIcons.gamepad2, [0xFFA855F7, 0xFF06B6D4]),
     (
       'multicolor',
       'Multicolorido',
-      Icons.gradient_rounded,
+      LucideIcons.blend,
       [0xFFFF1717, 0xFF00F018],
     ),
   ];
@@ -5464,13 +5456,13 @@ class _AuraLampControlSettingsState extends State<_AuraLampControlSettings> {
               Row(
                 children: [
                   _LightQuickAction(
-                    icon: Icons.format_list_bulleted_rounded,
+                    icon: LucideIcons.list,
                     label: 'Agrupar',
                     onTap: _openGroupSheet,
                   ),
                   const Spacer(),
                   _LightQuickAction(
-                    icon: Icons.timer_rounded,
+                    icon: LucideIcons.timer,
                     label: 'Timer',
                     onTap: _createTimerRoutine,
                   ),
@@ -5507,7 +5499,7 @@ class _AuraLampControlSettingsState extends State<_AuraLampControlSettings> {
         ),
         const SizedBox(height: 16),
         _LargeSliderTile(
-          icon: Icons.light_mode_rounded,
+          icon: LucideIcons.sun,
           title: 'Brilho',
           valueText: '${device.value ?? 80}%',
           value: (device.value ?? 80).toDouble(),
@@ -5520,7 +5512,7 @@ class _AuraLampControlSettingsState extends State<_AuraLampControlSettings> {
         if (_panel == _AuraLampPanel.colors) ...[
           const SizedBox(height: 10),
           _LargeSliderTile(
-            icon: Icons.water_drop_rounded,
+            icon: LucideIcons.droplet,
             title: 'Saturacao',
             valueText: '${device.colorSaturation}%',
             value: device.colorSaturation.toDouble(),
@@ -5679,7 +5671,7 @@ class _AuraLampControlSettingsState extends State<_AuraLampControlSettings> {
                           );
                           Navigator.of(context).pop();
                         },
-                        icon: const Icon(Icons.check_rounded),
+                        icon: const Icon(LucideIcons.check),
                         label: const Text('Salvar grupo'),
                       ),
                     ),
@@ -5711,7 +5703,7 @@ class _TwoGhzNotice extends StatelessWidget {
       ),
       child: Row(
         children: [
-          const Icon(Icons.wifi_rounded, color: AuraColors.cyan400),
+          const Icon(LucideIcons.wifi, color: AuraColors.cyan400),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -5886,7 +5878,7 @@ class _LightRingControl extends StatelessWidget {
                     onPressed: onPower,
                     iconSize: size * 0.20,
                     color: active ? const Color(0xFF062B36) : AuraColors.white,
-                    icon: const Icon(Icons.power_settings_new_rounded),
+                    icon: const Icon(LucideIcons.power),
                   ),
                 ),
               ],
@@ -6182,14 +6174,14 @@ class _MusicLightPanel extends StatelessWidget {
             border: Border.all(color: AuraColors.white, width: 2),
           ),
           child: const Icon(
-            Icons.music_note_rounded,
+            LucideIcons.music,
             color: AuraColors.white,
             size: 78,
           ),
         ),
         const SizedBox(height: 18),
         _FullWidthToggleTile(
-          icon: Icons.graphic_eq_rounded,
+          icon: LucideIcons.audioLines,
           title: 'Sincronizar com musica',
           subtitle: 'Envia efeito music para o Home Assistant',
           value: enabled,
@@ -6209,10 +6201,10 @@ class _LightModeTabs extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     const tabs = [
-      (_AuraLampPanel.white, Icons.lightbulb_outline_rounded, 'Branco'),
-      (_AuraLampPanel.colors, Icons.palette_outlined, 'Cores'),
-      (_AuraLampPanel.effects, Icons.image_outlined, 'Efeitos'),
-      (_AuraLampPanel.music, Icons.music_note_rounded, 'Musica'),
+      (_AuraLampPanel.white, LucideIcons.lightbulb, 'Branco'),
+      (_AuraLampPanel.colors, LucideIcons.palette, 'Cores'),
+      (_AuraLampPanel.effects, LucideIcons.image, 'Efeitos'),
+      (_AuraLampPanel.music, LucideIcons.music, 'Musica'),
     ];
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -6300,7 +6292,7 @@ class _DeviceTvSettings extends StatelessWidget {
       children: [
         Text('Volume padrão: ${device.tvVolume}%'),
         _LargeSliderTile(
-          icon: Icons.volume_up_rounded,
+          icon: LucideIcons.volume2,
           title: 'Volume padrao',
           valueText: '${device.tvVolume}%',
           value: device.tvVolume.toDouble(),
@@ -6318,7 +6310,7 @@ class _DeviceTvSettings extends StatelessWidget {
                 device.id,
                 channel: (device.tvChannel - 1).clamp(1, 999),
               ),
-              icon: const Icon(Icons.remove_rounded),
+              icon: const Icon(LucideIcons.minus),
             ),
             Text('${device.tvChannel}'),
             IconButton(
@@ -6326,13 +6318,13 @@ class _DeviceTvSettings extends StatelessWidget {
                 device.id,
                 channel: device.tvChannel + 1,
               ),
-              icon: const Icon(Icons.add_rounded),
+              icon: const Icon(LucideIcons.plus),
             ),
           ],
         ),
         Text('Brilho da imagem: ${device.tvBrightness}%'),
         _LargeSliderTile(
-          icon: Icons.brightness_6_rounded,
+          icon: LucideIcons.sunMoon,
           title: 'Brilho da imagem',
           valueText: '${device.tvBrightness}%',
           value: device.tvBrightness.toDouble(),
@@ -6344,7 +6336,7 @@ class _DeviceTvSettings extends StatelessWidget {
         ),
         Text('Contraste: ${device.tvContrast}%'),
         _LargeSliderTile(
-          icon: Icons.contrast_rounded,
+          icon: LucideIcons.contrast,
           title: 'Contraste',
           valueText: '${device.tvContrast}%',
           value: device.tvContrast.toDouble(),
@@ -6367,7 +6359,7 @@ class _DeviceTvSettings extends StatelessWidget {
           ],
         ),
         _FullWidthToggleTile(
-          icon: Icons.settings_input_hdmi_rounded,
+          icon: LucideIcons.hdmiPort,
           title: 'HDMI-CEC',
           subtitle: 'Controle dispositivos conectados',
           value: device.hdmiCec,
@@ -6391,7 +6383,7 @@ class _DeviceAcSettings extends StatelessWidget {
       children: [
         Text('Temperatura padrão: ${device.value ?? 23}°C'),
         _LargeSliderTile(
-          icon: Icons.thermostat_rounded,
+          icon: LucideIcons.thermometer,
           title: 'Temperatura padrao',
           valueText: '${device.value ?? 23}C',
           value: (device.value ?? 23).toDouble(),
@@ -6429,7 +6421,7 @@ class _DeviceAcSettings extends StatelessWidget {
           ],
         ),
         _FullWidthToggleTile(
-          icon: Icons.eco_rounded,
+          icon: LucideIcons.leaf,
           title: 'Modo Eco',
           subtitle: 'Economiza energia',
           value: device.ecoMode,
@@ -6437,7 +6429,7 @@ class _DeviceAcSettings extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.bolt_rounded,
+          icon: LucideIcons.zap,
           title: 'Modo Turbo',
           subtitle: 'Resfriamento rapido',
           value: device.turboMode,
@@ -6446,7 +6438,7 @@ class _DeviceAcSettings extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.nightlight_round,
+          icon: LucideIcons.moon,
           title: 'Modo Sono',
           subtitle: 'Ajuste gradual de temperatura',
           value: device.sleepMode,
@@ -6578,8 +6570,8 @@ class _EcoMindDeviceSettingsState extends State<_EcoMindDeviceSettings> {
                     ),
                     child: Icon(
                       app.esp32BleConnected
-                          ? Icons.bluetooth_connected_rounded
-                          : Icons.bluetooth_disabled_rounded,
+                          ? LucideIcons.bluetoothConnected
+                          : LucideIcons.bluetoothOff,
                       color: app.esp32BleConnected
                           ? AuraColors.cyan400
                           : AuraColors.zinc400,
@@ -6614,7 +6606,7 @@ class _EcoMindDeviceSettingsState extends State<_EcoMindDeviceSettings> {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: app.esp32BleBusy ? null : app.scanEsp32Bluetooth,
-                  icon: const Icon(Icons.bluetooth_searching_rounded),
+                  icon: const Icon(LucideIcons.bluetoothSearching),
                   label: Text(
                     app.esp32BleConnected ? 'Buscar outra EcoMind' : 'Conectar',
                   ),
@@ -6623,7 +6615,7 @@ class _EcoMindDeviceSettingsState extends State<_EcoMindDeviceSettings> {
               for (final network in candidates.where((item) => !item.connected))
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.memory_rounded),
+                  leading: const Icon(LucideIcons.memoryStick),
                   title: Text(network.name),
                   subtitle: Text(network.signal),
                   trailing: TextButton(
@@ -6688,7 +6680,7 @@ class _EcoMindDeviceSettingsState extends State<_EcoMindDeviceSettings> {
                         ),
                         child: option.$1 == 'apagar'
                             ? const Icon(
-                                Icons.power_settings_new_rounded,
+                                LucideIcons.power,
                                 color: AuraColors.white,
                               )
                             : null,
@@ -6703,7 +6695,7 @@ class _EcoMindDeviceSettingsState extends State<_EcoMindDeviceSettings> {
         ),
         const SizedBox(height: 18),
         _LargeSliderTile(
-          icon: Icons.brightness_6_rounded,
+          icon: LucideIcons.sunMoon,
           title: 'Brilho da EcoMind',
           valueText: '${device.value ?? 70}%',
           value: (device.value ?? 70).toDouble(),
@@ -6729,19 +6721,19 @@ class _EcoMindDeviceSettingsState extends State<_EcoMindDeviceSettings> {
           children: [
             OutlinedButton.icon(
               onPressed: canSend ? _openWifiDialog : null,
-              icon: const Icon(Icons.wifi_password_rounded),
+              icon: const Icon(LucideIcons.wifiCog),
               label: const Text('Configurar Wi-Fi'),
             ),
             OutlinedButton.icon(
               onPressed: canSend
                   ? () => _send({'cmd': 'backend_health'})
                   : null,
-              icon: const Icon(Icons.cloud_done_rounded),
+              icon: const Icon(LucideIcons.cloudCheck),
               label: const Text('Testar backend'),
             ),
             OutlinedButton.icon(
               onPressed: canSend ? () => _send({'cmd': 'status'}) : null,
-              icon: const Icon(Icons.monitor_heart_rounded),
+              icon: const Icon(LucideIcons.heartPulse),
               label: const Text('Ver status'),
             ),
           ],
@@ -6756,7 +6748,7 @@ class _EcoMindDeviceSettingsState extends State<_EcoMindDeviceSettings> {
               alignment: Alignment.centerLeft,
               child: TextButton.icon(
                 onPressed: canSend ? () => _send({'cmd': 'ping'}) : null,
-                icon: const Icon(Icons.network_ping_rounded),
+                icon: const Icon(LucideIcons.activity),
                 label: const Text('Enviar ping'),
               ),
             ),
@@ -6821,8 +6813,8 @@ class _GenericDeviceSettings extends StatelessWidget {
           ),
           _LargeSliderTile(
             icon: device.type == AuraDeviceType.thermostat
-                ? Icons.thermostat_rounded
-                : Icons.open_in_full_rounded,
+                ? LucideIcons.thermometer
+                : LucideIcons.maximize2,
             title: device.type == AuraDeviceType.thermostat
                 ? 'Temperatura'
                 : 'Abertura',
@@ -6839,7 +6831,7 @@ class _GenericDeviceSettings extends StatelessWidget {
         ],
         const SizedBox(height: 12),
         _FullWidthToggleTile(
-          icon: Icons.auto_mode_rounded,
+          icon: LucideIcons.refreshCcwDot,
           title: 'Automacao local',
           subtitle: 'Permite rotinas e comandos da Aura',
           value: device.adaptiveBrightness,
@@ -6980,8 +6972,8 @@ class _DeviceRoutineEditorState extends State<_DeviceRoutineEditor> {
                 },
                 child: AuraListTile(
                   icon: routine.enabled
-                      ? Icons.schedule_rounded
-                      : Icons.schedule_outlined,
+                      ? LucideIcons.clock
+                      : LucideIcons.clock,
                   title: routine.title,
                   subtitle:
                       '${routine.enabled ? 'Ativa' : 'Pausada'} • todos os dias às ${routine.time}\nDeslize para excluir',
@@ -6991,7 +6983,7 @@ class _DeviceRoutineEditorState extends State<_DeviceRoutineEditor> {
                       IconButton(
                         tooltip: 'Editar rotina',
                         onPressed: () => _editRoutine(routine),
-                        icon: const Icon(Icons.edit_rounded),
+                        icon: const Icon(LucideIcons.pencil),
                       ),
                       AuraSwitch(
                         value: routine.enabled,
@@ -7042,7 +7034,7 @@ class _DeviceRoutineEditorState extends State<_DeviceRoutineEditor> {
               );
               if (picked != null) setState(() => time = picked);
             },
-            icon: const Icon(Icons.access_time_rounded),
+            icon: const Icon(LucideIcons.clock),
             label: Text('Definir horário $displayTime'),
           ),
           if (errorText.isNotEmpty) ...[
@@ -7058,7 +7050,7 @@ class _DeviceRoutineEditorState extends State<_DeviceRoutineEditor> {
             const SizedBox(height: 8),
             TextButton.icon(
               onPressed: _resetEditor,
-              icon: const Icon(Icons.close_rounded),
+              icon: const Icon(LucideIcons.x),
               label: const Text('Cancelar edicao'),
             ),
           ],
@@ -7192,7 +7184,7 @@ class _WifiSettingsViewState extends State<WifiSettingsView> {
           child: Column(
             children: [
               const Icon(
-                Icons.wifi_rounded,
+                LucideIcons.wifi,
                 color: AuraColors.cyan400,
                 size: 58,
               ),
@@ -7243,7 +7235,7 @@ class _WifiSettingsViewState extends State<WifiSettingsView> {
                 children: [
                   OutlinedButton.icon(
                     onPressed: () => app.refreshNearbyNetworks('Wi-Fi'),
-                    icon: const Icon(Icons.phone_android_rounded),
+                    icon: const Icon(LucideIcons.smartphone),
                     label: const Text('Buscar no celular'),
                   ),
                   FilledButton.icon(
@@ -7256,7 +7248,7 @@ class _WifiSettingsViewState extends State<WifiSettingsView> {
                               context,
                             ).showSnackBar(SnackBar(content: Text(result)));
                           },
-                    icon: const Icon(Icons.wifi_find_rounded),
+                    icon: const Icon(LucideIcons.searchCheck),
                     label: const Text('Buscar na EcoMind'),
                   ),
                 ],
@@ -7329,7 +7321,7 @@ class NearbyBluetoothView extends StatelessWidget {
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(
-                  Icons.bluetooth_searching_rounded,
+                  LucideIcons.bluetoothSearching,
                   color: AuraColors.cyan400,
                   size: 42,
                 ),
@@ -7350,7 +7342,7 @@ class NearbyBluetoothView extends StatelessWidget {
                 width: double.infinity,
                 child: FilledButton.icon(
                   onPressed: () => app.refreshNearbyNetworks('Bluetooth'),
-                  icon: const Icon(Icons.refresh_rounded),
+                  icon: const Icon(LucideIcons.refreshCw),
                   label: const Text('Buscar aparelhos'),
                 ),
               ),
@@ -7360,7 +7352,7 @@ class NearbyBluetoothView extends StatelessWidget {
         const SizedBox(height: 18),
         if (devices.isEmpty)
           _EmptyState(
-            icon: Icons.bluetooth_disabled_rounded,
+            icon: LucideIcons.bluetoothOff,
             title: 'Nenhum aparelho encontrado',
             subtitle:
                 'Ative o Bluetooth e deixe o acessório em modo de pareamento.',
@@ -7381,7 +7373,7 @@ class NearbyBluetoothView extends StatelessWidget {
                       borderRadius: BorderRadius.circular(AuraRadii.lg),
                     ),
                     child: const Icon(
-                      Icons.bluetooth_rounded,
+                      LucideIcons.bluetooth,
                       color: AuraColors.cyan400,
                     ),
                   ),
@@ -7548,7 +7540,7 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
           child: Column(
             children: [
               const Icon(
-                Icons.bluetooth_rounded,
+                LucideIcons.bluetooth,
                 color: AuraColors.cyan400,
                 size: 58,
               ),
@@ -7569,7 +7561,7 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
               const SizedBox(height: 14),
               OutlinedButton.icon(
                 onPressed: () => app.refreshNearbyNetworks('Bluetooth'),
-                icon: const Icon(Icons.refresh_rounded),
+                icon: const Icon(LucideIcons.refreshCw),
                 label: const Text('Identificar Bluetooth próximo'),
               ),
             ],
@@ -7583,7 +7575,7 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
               Row(
                 children: [
                   const Icon(
-                    Icons.developer_board_rounded,
+                    LucideIcons.cpu,
                     color: AuraColors.purple400,
                   ),
                   const SizedBox(width: 10),
@@ -7615,19 +7607,19 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
                 children: [
                   FilledButton.icon(
                     onPressed: app.esp32BleBusy ? null : app.scanEsp32Bluetooth,
-                    icon: const Icon(Icons.search_rounded),
+                    icon: const Icon(LucideIcons.search),
                     label: const Text('Procurar EcoMind'),
                   ),
                   _commandButton(
                     label: 'Ping',
-                    icon: Icons.network_ping_rounded,
+                    icon: LucideIcons.activity,
                     onPressed: canSend
                         ? () => _send(context, app, {'cmd': 'ping'})
                         : null,
                   ),
                   _commandButton(
                     label: 'Status',
-                    icon: Icons.monitor_heart_rounded,
+                    icon: LucideIcons.heartPulse,
                     onPressed: canSend
                         ? () => _send(context, app, {'cmd': 'status'})
                         : null,
@@ -7652,8 +7644,8 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
                     _commandButton(
                       label: color,
                       icon: color == 'apagar'
-                          ? Icons.lightbulb_outline_rounded
-                          : Icons.lightbulb_rounded,
+                          ? LucideIcons.lightbulb
+                          : LucideIcons.lightbulb,
                       onPressed: canSend
                           ? () => _send(context, app, {
                               'cmd': 'led',
@@ -7669,21 +7661,21 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
                 children: [
                   _commandButton(
                     label: 'Buscar redes',
-                    icon: Icons.wifi_find_rounded,
+                    icon: LucideIcons.searchCheck,
                     onPressed: canSend
                         ? () => _send(context, app, {'cmd': 'wifi_scan'})
                         : null,
                   ),
                   _commandButton(
                     label: 'Conectar Wi-Fi',
-                    icon: Icons.wifi_password_rounded,
+                    icon: LucideIcons.wifiCog,
                     onPressed: canSend
                         ? () => _openWifiDialog(context, app)
                         : null,
                   ),
                   _commandButton(
                     label: 'Backend',
-                    icon: Icons.cloud_done_rounded,
+                    icon: LucideIcons.cloudCheck,
                     onPressed: canSend
                         ? () => _send(context, app, {'cmd': 'backend_health'})
                         : null,
@@ -7696,12 +7688,12 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
                 children: [
                   _commandButton(
                     label: 'Ouvir comando',
-                    icon: Icons.mic_rounded,
+                    icon: LucideIcons.mic,
                     onPressed: app.isListening ? null : app.toggleListening,
                   ),
                   _commandButton(
                     label: 'Exemplo roxo',
-                    icon: Icons.tips_and_updates_rounded,
+                    icon: LucideIcons.lightbulb,
                     onPressed: canSend
                         ? () => _send(context, app, {
                             'cmd': 'led',
@@ -7727,7 +7719,7 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
                             : _speakController.text.trim(),
                       })
                     : null,
-                icon: const Icon(Icons.record_voice_over_rounded),
+                icon: const Icon(LucideIcons.speech),
                 label: const Text('Enviar speak'),
               ),
               const SizedBox(height: 16),
@@ -7743,7 +7735,7 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
                     onPressed: app.esp32BleLog.isEmpty
                         ? null
                         : app.clearEsp32BleLog,
-                    icon: const Icon(Icons.clear_all_rounded),
+                    icon: const Icon(LucideIcons.listX),
                     label: const Text('Limpar'),
                   ),
                 ],
@@ -7784,7 +7776,7 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
         const SizedBox(height: 18),
         for (final network in app.bluetoothDevices) ...[
           AuraListTile(
-            icon: Icons.bluetooth_rounded,
+            icon: LucideIcons.bluetooth,
             title: network.name,
             subtitle: network.connected
                 ? context.tr('connected_status')
@@ -7805,7 +7797,7 @@ class _BluetoothSettingsViewState extends State<BluetoothSettingsView> {
         const _ListTitle('Zigbee'),
         for (final hub in app.zigbeeHubs) ...[
           AuraListTile(
-            icon: Icons.hub_rounded,
+            icon: LucideIcons.network,
             title: hub.name,
             subtitle: hub.signal,
             onTap: () => app.connectNetwork(hub),
@@ -7835,7 +7827,7 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               _LargeSliderTile(
-                icon: Icons.brightness_6_rounded,
+                icon: LucideIcons.sunMoon,
                 title: 'Brilho do aplicativo',
                 valueText: '${(app.appBrightness * 100).round()}%',
                 value: app.appBrightness,
@@ -7849,7 +7841,7 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
               ),
               const SizedBox(height: 10),
               _LargeSliderTile(
-                icon: Icons.lightbulb_rounded,
+                icon: LucideIcons.lightbulb,
                 title: 'Brilho dos aparelhos',
                 valueText: '${(app.deviceBrightness * 100).round()}%',
                 value: app.deviceBrightness,
@@ -7860,7 +7852,7 @@ class _DisplaySettingsViewState extends State<DisplaySettingsView> {
               ),
               const SizedBox(height: 10),
               _FullWidthToggleTile(
-                icon: Icons.auto_awesome_rounded,
+                icon: LucideIcons.sparkles,
                 title: 'Brilho adaptativo',
                 subtitle: 'Economiza energia no app e nos aparelhos',
                 value: app.adaptiveBrightness,
@@ -7902,15 +7894,15 @@ class LanguageSettingsView extends StatelessWidget {
       children: [
         for (final entry in langs.entries) ...[
           AuraListTile(
-            icon: Icons.language_rounded,
+            icon: LucideIcons.languages,
             title: entry.value,
             subtitle: entry.key == app.lang ? 'Selecionado' : 'Disponível',
             trailing: entry.key == app.lang
                 ? const Icon(
-                    Icons.check_circle_rounded,
+                    LucideIcons.circleCheck,
                     color: AuraColors.cyan400,
                   )
-                : const Icon(Icons.circle_outlined, color: AuraColors.zinc600),
+                : const Icon(LucideIcons.circle, color: AuraColors.zinc600),
             onTap: () => app.setLanguage(entry.key),
           ),
           const SizedBox(height: 10),
@@ -7934,7 +7926,7 @@ class _NotificationsViewState extends State<NotificationsView> {
     return _ScrollPage(
       children: [
         AuraListTile(
-          icon: Icons.do_not_disturb_on_rounded,
+          icon: LucideIcons.circleMinus,
           title: 'Não Perturbe',
           subtitle: app.doNotDisturb
               ? 'Ativo: notificacoes comuns e voz ficam silenciosas'
@@ -7946,7 +7938,7 @@ class _NotificationsViewState extends State<NotificationsView> {
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.local_shipping_rounded,
+          icon: LucideIcons.truck,
           title: 'Entregas e Alertas',
           trailing: AuraSwitch(
             value: app.notificationDelivery,
@@ -7955,14 +7947,14 @@ class _NotificationsViewState extends State<NotificationsView> {
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.privacy_tip_rounded,
+          icon: LucideIcons.shieldAlert,
           title: 'Permissões do celular',
           subtitle: 'Microfone, camera, notificacoes, contatos, telefone e SMS',
           onTap: () => app.go(AuraRoute.moreConfigPermissions),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.music_note_rounded,
+          icon: LucideIcons.music,
           title: 'Toque de Notificação',
           subtitle: app.ringtone,
           onTap: () => app.go(AuraRoute.moreConfigNotificationsRingtone),
@@ -7984,23 +7976,23 @@ class _PermissionsStatusViewState extends State<PermissionsStatusView> {
   bool loading = true;
 
   static const _items = [
-    ('microphone', Icons.mic_rounded, 'Microfone', 'Gravar comandos de voz'),
-    ('camera', Icons.photo_camera_rounded, 'Câmera', 'Anexar imagens ao chat'),
+    ('microphone', LucideIcons.mic, 'Microfone', 'Gravar comandos de voz'),
+    ('camera', LucideIcons.camera, 'Câmera', 'Anexar imagens ao chat'),
     (
       'notifications',
-      Icons.notifications_active_rounded,
+      LucideIcons.bellRing,
       'Notificações',
       'Alarmes, timers e avisos',
     ),
-    ('location', Icons.location_on_rounded, 'Localização', 'Clima local'),
-    ('bluetooth', Icons.bluetooth_rounded, 'Bluetooth', 'Conectar a EcoMind'),
-    ('wifi', Icons.wifi_rounded, 'Wi-Fi próximo', 'Buscar redes pela EcoMind'),
-    ('contacts', Icons.contacts_rounded, 'Contatos', 'Chamadas e mensagens'),
-    ('callPhone', Icons.call_rounded, 'Telefone', 'Iniciar chamadas'),
-    ('sms', Icons.sms_rounded, 'SMS', 'Enviar mensagens pelo Android'),
+    ('location', LucideIcons.mapPin, 'Localização', 'Clima local'),
+    ('bluetooth', LucideIcons.bluetooth, 'Bluetooth', 'Conectar a EcoMind'),
+    ('wifi', LucideIcons.wifi, 'Wi-Fi próximo', 'Buscar redes pela EcoMind'),
+    ('contacts', LucideIcons.contactRound, 'Contatos', 'Chamadas e mensagens'),
+    ('callPhone', LucideIcons.phone, 'Telefone', 'Iniciar chamadas'),
+    ('sms', LucideIcons.messageSquareText, 'SMS', 'Enviar mensagens pelo Android'),
     (
       'callLog',
-      Icons.history_rounded,
+      LucideIcons.history,
       'Histórico de chamadas',
       'Mostrar registros recentes',
     ),
@@ -8047,7 +8039,7 @@ class _PermissionsStatusViewState extends State<PermissionsStatusView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Icon(
-                Icons.privacy_tip_rounded,
+                LucideIcons.shieldAlert,
                 color: AuraColors.cyan400,
                 size: 42,
               ),
@@ -8123,18 +8115,18 @@ class RingtoneView extends StatelessWidget {
                   tone.id == app.ringtone ||
                   (tone.systemPicker && app.ringtone.startsWith('system:'));
               return AuraListTile(
-                icon: Icons.music_note_rounded,
+                icon: LucideIcons.music,
                 title: tone.title,
                 subtitle: selected
                     ? 'Toque atual • ${tone.description}'
                     : 'Toque disponível • ${tone.description}',
                 trailing: selected
                     ? const Icon(
-                        Icons.check_circle_rounded,
+                        LucideIcons.circleCheck,
                         color: AuraColors.cyan400,
                       )
                     : const Icon(
-                        Icons.circle_outlined,
+                        LucideIcons.circle,
                         color: AuraColors.zinc600,
                       ),
                 onTap: () async {
@@ -8195,7 +8187,7 @@ class AccountsView extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
-                trailing: const Icon(Icons.chevron_right_rounded),
+                trailing: const Icon(LucideIcons.chevronRight),
                 onTap: () => app.openAccountSettings(account.id),
               ),
             ),
@@ -8204,7 +8196,7 @@ class AccountsView extends StatelessWidget {
         ],
         OutlinedButton.icon(
           onPressed: () => app.go(AuraRoute.moreConfigAccountsAdd),
-          icon: const Icon(Icons.add_rounded),
+          icon: const Icon(LucideIcons.plus),
           label: const Text('Adicionar conta'),
         ),
       ],
@@ -8274,7 +8266,7 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
       return _ScrollPage(
         children: [
           _EmptyState(
-            icon: Icons.manage_accounts_rounded,
+            icon: LucideIcons.userCog,
             title: 'Perfil não encontrado',
             subtitle: 'Volte e selecione outro perfil.',
             action: 'Voltar aos perfis',
@@ -8299,7 +8291,7 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
           onPressed: app.profilePhotoUploading
               ? null
               : () => app.updateAccountPhoto(account.id),
-          icon: const Icon(Icons.photo_camera_rounded),
+          icon: const Icon(LucideIcons.camera),
           label: const Text('Trocar foto'),
         ),
         _ProfilePhotoStatus(app: app),
@@ -8327,14 +8319,14 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
           ),
         const SizedBox(height: 18),
         _FullWidthToggleTile(
-          icon: Icons.notifications_rounded,
+          icon: LucideIcons.bell,
           title: 'Notificações',
           value: notificationsEnabled,
           onChanged: (value) => setState(() => notificationsEnabled = value),
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.devices_rounded,
+          icon: LucideIcons.monitorSmartphone,
           title: 'Gerenciar dispositivos',
           value: canManageDevices,
           onChanged: isOwner
@@ -8343,7 +8335,7 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.group_rounded,
+          icon: LucideIcons.users,
           title: 'Gerenciar membros',
           value: canManageMembers,
           onChanged: isOwner
@@ -8352,7 +8344,7 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.mic_rounded,
+          icon: LucideIcons.mic,
           title: 'Usar voz e câmera',
           value: canUseVoice,
           onChanged: isOwner
@@ -8361,7 +8353,7 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.play_circle_rounded,
+          icon: LucideIcons.circlePlay,
           title: 'Usar mídia e skills',
           value: canUseMedia,
           onChanged: isOwner
@@ -8370,7 +8362,7 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.history_rounded,
+          icon: LucideIcons.history,
           title: 'Ver histórico',
           value: canViewHistory,
           onChanged: isOwner
@@ -8408,7 +8400,7 @@ class _AccountSettingsViewState extends State<AccountSettingsView> {
               if (!context.mounted || !confirmed) return;
               await app.deleteAccount(account.id);
             },
-            icon: const Icon(Icons.delete_rounded),
+            icon: const Icon(LucideIcons.trash2),
             label: const Text('Excluir perfil'),
             style: OutlinedButton.styleFrom(
               foregroundColor: const Color(0xFFEF4444),
@@ -8452,7 +8444,7 @@ class _AccountAddViewState extends State<AccountAddView> {
         const CircleAvatar(
           radius: 48,
           backgroundColor: AuraColors.zinc800,
-          child: Icon(Icons.person_add_rounded, size: 46),
+          child: Icon(LucideIcons.userPlus, size: 46),
         ),
         const SizedBox(height: 24),
         const Text(
@@ -8485,35 +8477,35 @@ class _AccountAddViewState extends State<AccountAddView> {
         ),
         const SizedBox(height: 16),
         _FullWidthToggleTile(
-          icon: Icons.devices_rounded,
+          icon: LucideIcons.monitorSmartphone,
           title: 'Gerenciar dispositivos',
           value: canManageDevices,
           onChanged: (value) => setState(() => canManageDevices = value),
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.group_rounded,
+          icon: LucideIcons.users,
           title: 'Gerenciar membros',
           value: canManageMembers,
           onChanged: (value) => setState(() => canManageMembers = value),
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.mic_rounded,
+          icon: LucideIcons.mic,
           title: 'Usar voz e camera',
           value: canUseVoice,
           onChanged: (value) => setState(() => canUseVoice = value),
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.play_circle_rounded,
+          icon: LucideIcons.circlePlay,
           title: 'Usar midia e skills',
           value: canUseMedia,
           onChanged: (value) => setState(() => canUseMedia = value),
         ),
         const SizedBox(height: 10),
         _FullWidthToggleTile(
-          icon: Icons.history_rounded,
+          icon: LucideIcons.history,
           title: 'Ver historico',
           value: canViewHistory,
           onChanged: (value) => setState(() => canViewHistory = value),
@@ -8585,11 +8577,11 @@ class ActivitiesView extends StatelessWidget {
       children: [
         for (final activity in app.recentActivities) ...[
           AuraListTile(
-            icon: Icons.history_rounded,
+            icon: LucideIcons.history,
             title: activity.text,
             subtitle:
                 '${activity.time} • ${activity.device} • ${activity.origin}',
-            trailing: const Icon(Icons.chevron_right_rounded),
+            trailing: const Icon(LucideIcons.chevronRight),
             onTap: () {
               showModalBottomSheet<void>(
                 context: context,
@@ -8727,7 +8719,7 @@ class _ProfilePhotoStatus extends StatelessWidget {
           if (!app.profilePhotoUploading && app.profilePhotoFeedback.isNotEmpty)
             IconButton(
               onPressed: app.clearProfilePhotoFeedback,
-              icon: const Icon(Icons.close_rounded),
+              icon: const Icon(LucideIcons.x),
               color: color,
               tooltip: 'Fechar mensagem',
             ),
@@ -8763,7 +8755,7 @@ class ProfileView extends StatelessWidget {
           onPressed: account == null || app.profilePhotoUploading
               ? null
               : () => app.updateAccountPhoto(account.id),
-          icon: const Icon(Icons.photo_camera_rounded),
+          icon: const Icon(LucideIcons.camera),
           label: const Text('Trocar foto'),
         ),
         _ProfilePhotoStatus(app: app),
@@ -8780,25 +8772,25 @@ class ProfileView extends StatelessWidget {
         ),
         const SizedBox(height: 26),
         AuraListTile(
-          icon: Icons.person_rounded,
+          icon: LucideIcons.user,
           title: 'Dados Pessoais',
           onTap: () => app.go(AuraRoute.profileData),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.record_voice_over_rounded,
+          icon: LucideIcons.speech,
           title: 'Voz da Aura',
           onTap: () => app.go(AuraRoute.profileVoice),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.shield_rounded,
+          icon: LucideIcons.shield,
           title: 'Privacidade',
           onTap: () => app.go(AuraRoute.profilePrivacy),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.manage_accounts_rounded,
+          icon: LucideIcons.userCog,
           title: 'Configurações da conta',
           onTap: account == null
               ? null
@@ -8806,7 +8798,7 @@ class ProfileView extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.logout_rounded,
+          icon: LucideIcons.logOut,
           title: 'Sair',
           color: const Color(0xFFF87171),
           onTap: app.logout,
@@ -8826,13 +8818,13 @@ class ProfileDataView extends StatelessWidget {
     return _ScrollPage(
       children: [
         AuraListTile(
-          icon: Icons.badge_rounded,
+          icon: LucideIcons.idCard,
           title: 'Nome',
           subtitle: account?.name ?? 'Nova conta',
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.email_rounded,
+          icon: LucideIcons.mail,
           title: 'E-mail',
           subtitle: account?.email.isNotEmpty == true
               ? account!.email
@@ -8894,7 +8886,7 @@ class _ProfileDataEditViewState extends State<ProfileDataEditView> {
                 backgroundImage: _imageProvider(account.imageAsset),
                 child: (account.imageAsset ?? '').trim().isEmpty
                     ? const Icon(
-                        Icons.add_a_photo_rounded,
+                        LucideIcons.imagePlus,
                         color: AuraColors.purple400,
                         size: 34,
                       )
@@ -8931,21 +8923,21 @@ class ProfileVoiceView extends StatelessWidget {
     return _ScrollPage(
       children: [
         AuraListTile(
-          icon: Icons.language_rounded,
+          icon: LucideIcons.languages,
           title: 'Idioma da Voz',
           subtitle: 'Português',
           onTap: () => app.go(AuraRoute.profileVoiceLanguage),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.speed_rounded,
+          icon: LucideIcons.gauge,
           title: 'Velocidade da Voz',
           subtitle: 'Normal',
           onTap: () => app.go(AuraRoute.profileVoiceSpeed),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.mic_rounded,
+          icon: LucideIcons.mic,
           title: 'Palavra de Ativação',
           subtitle: 'Aura',
           onTap: () => app.go(AuraRoute.profileVoiceWakeWord),
@@ -9011,13 +9003,13 @@ class WakeWordView extends StatelessWidget {
     return _ScrollPage(
       children: [
         const AuraListTile(
-          icon: Icons.mic_rounded,
+          icon: LucideIcons.mic,
           title: 'Aura',
           subtitle: 'Palavra atual',
         ),
         const SizedBox(height: 10),
         const AuraListTile(
-          icon: Icons.auto_awesome_rounded,
+          icon: LucideIcons.sparkles,
           title: 'Echo',
           subtitle: 'Alternativa disponível',
         ),
@@ -9055,7 +9047,7 @@ class ProfilePrivacyView extends StatelessWidget {
               ),
               const SizedBox(height: 14),
               _FullWidthToggleTile(
-                icon: Icons.location_on_rounded,
+                icon: LucideIcons.mapPin,
                 title: 'Usar localizacao',
                 subtitle: 'Clima local e rotinas por presenca',
                 value: privacy.allowLocationTracking,
@@ -9064,7 +9056,7 @@ class ProfilePrivacyView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _FullWidthToggleTile(
-                icon: Icons.analytics_rounded,
+                icon: LucideIcons.chartColumn,
                 title: 'Analytics do aplicativo',
                 subtitle: 'Metricas agregadas para melhoria',
                 value: privacy.allowAnalytics,
@@ -9072,7 +9064,7 @@ class ProfilePrivacyView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _FullWidthToggleTile(
-                icon: Icons.extension_rounded,
+                icon: LucideIcons.puzzle,
                 title: 'Integracoes de terceiros',
                 subtitle: 'Skills como YouTube Music e SmartThings',
                 value: privacy.allowThirdPartyIntegration,
@@ -9081,7 +9073,7 @@ class ProfilePrivacyView extends StatelessWidget {
               ),
               const SizedBox(height: 10),
               _LargeSliderTile(
-                icon: Icons.event_repeat_rounded,
+                icon: LucideIcons.calendarSync,
                 title: 'Retencao de dados',
                 valueText: '${privacy.dataRetentionDays} dias',
                 value: privacy.dataRetentionDays.toDouble(),
@@ -9096,24 +9088,24 @@ class ProfilePrivacyView extends StatelessWidget {
         ),
         const SizedBox(height: 14),
         AuraListTile(
-          icon: Icons.history_rounded,
+          icon: LucideIcons.history,
           title: 'Histórico de Voz',
           onTap: () => app.go(AuraRoute.profilePrivacyHistory),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.extension_rounded,
+          icon: LucideIcons.puzzle,
           title: 'Permissões de Skills',
           onTap: () => app.go(AuraRoute.profilePrivacySkills),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.lock_rounded,
+          icon: LucideIcons.lock,
           title: 'Privacidade da Conta',
           subtitle: 'Proteção padrão ativada',
           onTap: () => _showInfoSheet(
             context,
-            icon: Icons.lock_rounded,
+            icon: LucideIcons.lock,
             title: 'Privacidade da conta',
             body:
                 'Sua conta controla perfil, membros, histórico, skills e permissões. Quando há Supabase disponível, nome e foto ficam sincronizados com seu perfil; quando não há conexão, o app mantém um cache local para não perder seus dados.',
@@ -9123,7 +9115,7 @@ class ProfilePrivacyView extends StatelessWidget {
                   Navigator.of(context).pop();
                   app.go(AuraRoute.legalPrivacy);
                 },
-                icon: const Icon(Icons.shield_rounded),
+                icon: const Icon(LucideIcons.shield),
                 label: const Text('Ver política de privacidade'),
               ),
             ],
@@ -9131,13 +9123,13 @@ class ProfilePrivacyView extends StatelessWidget {
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.enhanced_encryption_rounded,
+          icon: LucideIcons.lockKeyhole,
           title: 'Criptografia',
           subtitle:
               'Dados em transito usam HTTPS/TLS; segredos do backend ficam fora do APK.',
           onTap: () => _showInfoSheet(
             context,
-            icon: Icons.enhanced_encryption_rounded,
+            icon: LucideIcons.lockKeyhole,
             title: 'Criptografia e segurança',
             body:
                 'As chamadas do app para o backend usam HTTPS/TLS. Tokens de login não são enviados para o backend local/ngrok de chat, voz e música. Fotos de perfil usam URL assinada quando passam pelo Supabase. Senhas de Wi-Fi só são enviadas para a EcoMind por BLE quando você confirma a rede.',
@@ -9156,19 +9148,19 @@ class PrivacyHistoryView extends StatelessWidget {
     return _ScrollPage(
       children: const [
         AuraListTile(
-          icon: Icons.mic_rounded,
+          icon: LucideIcons.mic,
           title: 'Ligar luzes da sala',
           subtitle: 'Hoje, 14:08',
         ),
         SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.mic_rounded,
+          icon: LucideIcons.mic,
           title: 'Tocar jazz',
           subtitle: 'Hoje, 13:32',
         ),
         SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.mic_rounded,
+          icon: LucideIcons.mic,
           title: 'Qual a previsão?',
           subtitle: 'Ontem, 19:40',
         ),
@@ -9198,7 +9190,7 @@ class SkillLoginView extends StatelessWidget {
           child: Column(
             children: [
               const Icon(
-                Icons.extension_rounded,
+                LucideIcons.puzzle,
                 color: AuraColors.cyan400,
                 size: 62,
               ),
@@ -9276,7 +9268,7 @@ class _SupportViewState extends State<SupportView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Icon(
-                Icons.support_agent_rounded,
+                LucideIcons.headset,
                 color: AuraColors.cyan400,
                 size: 46,
               ),
@@ -9314,7 +9306,7 @@ class _SupportViewState extends State<SupportView> {
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: () => _submit(email: true),
-          icon: const Icon(Icons.email_rounded),
+          icon: const Icon(LucideIcons.mail),
           label: const Text('Abrir e-mail de suporte'),
         ),
         if (feedback.isNotEmpty) ...[
@@ -9323,21 +9315,21 @@ class _SupportViewState extends State<SupportView> {
         ],
         const SizedBox(height: 18),
         AuraListTile(
-          icon: Icons.description_rounded,
+          icon: LucideIcons.fileText,
           title: 'Termos de Uso',
           subtitle: 'Regras de uso do app, IA, EcoMind e alarmes',
           onTap: () => app.go(AuraRoute.legalTerms),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.shield_rounded,
+          icon: LucideIcons.shield,
           title: 'Política de Privacidade',
           subtitle: 'Dados, permissões, backend e exclusão',
           onTap: () => app.go(AuraRoute.legalPrivacy),
         ),
         const SizedBox(height: 10),
         AuraListTile(
-          icon: Icons.privacy_tip_rounded,
+          icon: LucideIcons.shieldAlert,
           title: 'Permissões do celular',
           subtitle: 'Veja o que está permitido no Android',
           onTap: () => app.go(AuraRoute.moreConfigPermissions),
@@ -9392,7 +9384,7 @@ class _FeedbackViewState extends State<FeedbackView> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               const Icon(
-                Icons.star_rate_rounded,
+                LucideIcons.star,
                 color: AuraColors.amber400,
                 size: 46,
               ),
@@ -9437,7 +9429,7 @@ class _FeedbackViewState extends State<FeedbackView> {
         const SizedBox(height: 10),
         OutlinedButton.icon(
           onPressed: () => _submit(email: true),
-          icon: const Icon(Icons.email_rounded),
+          icon: const Icon(LucideIcons.mail),
           label: const Text('Enviar também por e-mail'),
         ),
         if (feedback.isNotEmpty) ...[
@@ -9466,8 +9458,8 @@ class LegalDocumentView extends StatelessWidget {
             children: [
               Icon(
                 kind == 'terms'
-                    ? Icons.description_rounded
-                    : Icons.shield_rounded,
+                    ? LucideIcons.fileText
+                    : LucideIcons.shield,
                 color: AuraColors.cyan400,
                 size: 48,
               ),

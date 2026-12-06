@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/theme/aura_colors.dart';
 import '../../../core/theme/aura_radii.dart';
 import '../models/wifi_network.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class WifiNetworkCard extends StatelessWidget {
   const WifiNetworkCard({
@@ -34,7 +35,7 @@ class WifiNetworkCard extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                disabled ? Icons.wifi_off_rounded : Icons.wifi_rounded,
+                disabled ? LucideIcons.wifiOff : LucideIcons.wifi,
                 color: color,
               ),
               const SizedBox(width: 12),
@@ -74,12 +75,12 @@ class WifiNetworkCard extends StatelessWidget {
               ),
               if (network.connected)
                 const Icon(
-                  Icons.check_circle_rounded,
+                  LucideIcons.circleCheck,
                   color: AuraColors.green400,
                 )
               else
                 const Icon(
-                  Icons.chevron_right_rounded,
+                  LucideIcons.chevronRight,
                   color: AuraColors.zinc500,
                 ),
             ],

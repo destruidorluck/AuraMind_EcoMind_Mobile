@@ -9,6 +9,7 @@ import '../controllers/light_controller.dart';
 import '../services/light_command_service.dart';
 import 'brightness_control.dart';
 import 'light_color_wheel.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class LightControlScreen extends StatefulWidget {
   const LightControlScreen({
@@ -164,7 +165,7 @@ class _LightControlScreenState extends State<LightControlScreen> {
       ),
       child: const Row(
         children: [
-          Icon(Icons.wifi_rounded, color: AuraColors.cyan400),
+          Icon(LucideIcons.wifi, color: AuraColors.cyan400),
           SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -204,8 +205,8 @@ class _LightControlScreenState extends State<LightControlScreen> {
             children: [
               Icon(
                 connected
-                    ? Icons.cloud_done_rounded
-                    : Icons.add_link_rounded,
+                    ? LucideIcons.cloudCheck
+                    : LucideIcons.link,
                 color: connected ? AuraColors.purple300 : AuraColors.cyan400,
               ),
               const SizedBox(width: 10),
@@ -239,7 +240,7 @@ class _LightControlScreenState extends State<LightControlScreen> {
             width: double.infinity,
             child: FilledButton.icon(
               onPressed: _openLightDiscoverySheet,
-              icon: Icon(connected ? Icons.sync_rounded : Icons.search_rounded),
+              icon: Icon(connected ? LucideIcons.refreshCw : LucideIcons.search),
               label: Text(connected ? 'Trocar lampada' : 'Conectar lampada'),
             ),
           ),
@@ -266,7 +267,7 @@ class _LightControlScreenState extends State<LightControlScreen> {
                 alignment: Alignment.centerRight,
                 child: OutlinedButton.icon(
                   onPressed: () => _connectEntity(_entityController.text),
-                  icon: const Icon(Icons.verified_rounded),
+                  icon: const Icon(LucideIcons.badgeCheck),
                   label: const Text('Validar entidade'),
                 ),
               ),
@@ -366,10 +367,10 @@ class _LightControlScreenState extends State<LightControlScreen> {
 
   Widget _buildModeTabs() {
     final modes = [
-      ('white', Icons.lightbulb_outline_rounded, 'Branco'),
-      ('color', Icons.palette_outlined, 'Cores'),
-      ('effect', Icons.auto_awesome_rounded, 'Efeitos'),
-      ('music', Icons.music_note_rounded, 'Musica'),
+      ('white', LucideIcons.lightbulb, 'Branco'),
+      ('color', LucideIcons.palette, 'Cores'),
+      ('effect', LucideIcons.sparkles, 'Efeitos'),
+      ('music', LucideIcons.music, 'Musica'),
     ];
     return Row(
       children: [
@@ -497,7 +498,7 @@ class _LightDiscoverySheetState extends State<_LightDiscoverySheet> {
                   IconButton(
                     onPressed: _reload,
                     tooltip: 'Buscar novamente',
-                    icon: const Icon(Icons.refresh_rounded),
+                    icon: const Icon(LucideIcons.refreshCw),
                   ),
                 ],
               ),
@@ -517,7 +518,7 @@ class _LightDiscoverySheetState extends State<_LightDiscoverySheet> {
                     if (snapshot.hasError) {
                       final error = snapshot.error;
                       return _DiscoveryMessage(
-                        icon: Icons.cloud_off_rounded,
+                        icon: LucideIcons.cloudOff,
                         title: 'Nao consegui consultar o Home Assistant',
                         message: error is AppError
                             ? error.message
@@ -527,7 +528,7 @@ class _LightDiscoverySheetState extends State<_LightDiscoverySheet> {
                     final lights = snapshot.data ?? const [];
                     if (lights.isEmpty) {
                       return const _DiscoveryMessage(
-                        icon: Icons.lightbulb_outline_rounded,
+                        icon: LucideIcons.lightbulb,
                         title: 'Nenhuma entidade light.* encontrada',
                         message:
                             'Pareie a lampada no app Positivo/Tuya, exponha no Home Assistant e tente novamente.',
@@ -549,8 +550,8 @@ class _LightDiscoverySheetState extends State<_LightDiscoverySheet> {
                           ),
                           leading: Icon(
                             light.isOn
-                                ? Icons.lightbulb_rounded
-                                : Icons.lightbulb_outline_rounded,
+                                ? LucideIcons.lightbulb
+                                : LucideIcons.lightbulb,
                             color: light.isOn
                                 ? AuraColors.cyan400
                                 : AuraColors.zinc500,
@@ -571,7 +572,7 @@ class _LightDiscoverySheetState extends State<_LightDiscoverySheet> {
                                     strokeWidth: 2,
                                   ),
                                 )
-                              : const Icon(Icons.chevron_right_rounded),
+                              : const Icon(LucideIcons.chevronRight),
                           onTap: connecting
                               ? null
                               : () => _connect(light.entityId),
@@ -596,7 +597,7 @@ class _LightDiscoverySheetState extends State<_LightDiscoverySheet> {
                   onPressed: _connectingEntityId.isNotEmpty
                       ? null
                       : () => _connect(_manualController.text),
-                  icon: const Icon(Icons.verified_rounded),
+                  icon: const Icon(LucideIcons.badgeCheck),
                   label: const Text('Validar e conectar'),
                 ),
               ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../../core/theme/aura_colors.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 class BrightnessControl extends StatelessWidget {
   const BrightnessControl({
@@ -18,7 +19,7 @@ class BrightnessControl extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(Icons.light_mode_rounded, color: AuraColors.zinc500),
+        const Icon(LucideIcons.sun, color: AuraColors.zinc500),
         Expanded(
           child: Slider(
             value: value.clamp(0, 100).toDouble(),

@@ -4,6 +4,9 @@ class AuraColors {
   static const Color black = Color(0xFF000000);
   static const Color white = Color(0xFFFFFFFF);
 
+  // Fundo do tema escuro: preto, com brilhos aplicados pelo AuraBackdrop.
+  static const Color background = Color(0xFF000000);
+
   static const Color zinc950 = Color(0xFF09090B);
   static const Color zinc900 = Color(0xFF18181B);
   static const Color zinc800 = Color(0xFF27272A);
@@ -25,6 +28,7 @@ class AuraColors {
   static const Color purple600 = Color(0xFF7C3AED);
   static const Color purple500 = Color(0xFF8B5CF6);
   static const Color purple400 = Color(0xFFA78BFA);
+  static const Color purple300 = Color(0xFFC4B5FD);
 
   static const Color amber500 = Color(0xFFF59E0B);
   static const Color amber400 = Color(0xFFFBBF24);

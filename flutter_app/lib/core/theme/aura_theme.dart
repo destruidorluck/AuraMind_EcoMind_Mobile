@@ -7,7 +7,7 @@ import 'aura_text_styles.dart';
 final ThemeData auraDarkTheme = ThemeData(
   useMaterial3: true,
   brightness: Brightness.dark,
-  scaffoldBackgroundColor: AuraColors.black,
+  scaffoldBackgroundColor: AuraColors.background,
   colorScheme: const ColorScheme.dark(
     primary: AuraColors.purple500,
     secondary: AuraColors.cyan400,
